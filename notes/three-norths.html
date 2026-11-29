@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True, Grid and Magnetic North | Jolly Tiki</title>
+<meta name="description" content="A worked guide to the Three Norths tool: declination, grid convergence and the grid-magnetic angle, converting bearings between them, and using a phone as a field compass.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Tools</div>
+  <h1>True, grid and magnetic north</h1>
+  <p class="lede">Every bearing is measured from some north, and there are three to choose from. Here's how far apart they are, how to move a bearing from one to another, and when a phone compass is good enough.</p>
+
+  <p>This note works two examples in the <a href="../compass.html" style="color:var(--flame)">Three Norths</a> tool. Its numbers depend on the date, so these use June 1, 2026. Pick that date in the tool to match them exactly.</p>
+
+  <h2>The three norths</h2>
+  <ul>
+    <li><strong>True north</strong> (also called geodetic north) runs along the meridian to the North Pole. Deeds on "true" or "astronomic" bearings use it.</li>
+    <li><strong>Grid north</strong> runs straight up a State Plane or UTM grid. Bearings computed from grid coordinates, including most GNSS work, are on grid north. It matches true north only on the zone's central meridian.</li>
+    <li><strong>Magnetic north</strong> is where a compass needle points. Old deeds from compass surveys use it, as it was on the day the survey was made.</li>
+  </ul>
+  <p>Three angles tie them together:</p>
+  <ul>
+    <li><strong>Declination:</strong> magnetic north measured from true north.</li>
+    <li><strong>Convergence:</strong> grid north measured from true north.</li>
+    <li><strong>Grid to magnetic:</strong> magnetic north measured from grid north. It's declination minus convergence.</li>
+  </ul>
+
+  <h2>Step 1: Set the spot</h2>
+  <p>In the tool, enter downtown Denver, <code>39.7392</code> and <code>-104.9903</code>, or tap <strong>Use my location</strong> in the field. Pick <strong>State Plane</strong>, zone <strong>Colorado Central</strong>, and the date:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>Denver</th></tr>
+    <tr><td>Magnetic declination</td><td class="num">7°31' E</td></tr>
+    <tr><td>Grid convergence</td><td class="num">0°19'17" (grid north east of true)</td></tr>
+    <tr><td>Grid to magnetic</td><td class="num">7°12' E</td></tr>
+    <tr><td>Declination changing by</td><td class="num">4.8' per year west</td></tr>
+  </table></div>
+  <p>The convergence is the same 0°19'17" the <a href="grid-to-ground.html" style="color:var(--flame)">grid-to-ground note</a> got from the converter, since the two tools share the same projection math. The declination comes from the World Magnetic Model, which NOAA and the British Geological Survey publish.</p>
+  <p>If you pick a State Plane zone that doesn't cover your spot, the tool warns you. Convergence from the wrong zone can be off by degrees. When you're not sure of the zone, UTM always works, since the tool picks the UTM zone for you.</p>
+
+  <h2>Step 2: Read the diagram</h2>
+  <p>The diagram is drawn the way USGS topo maps show it in the margin: a star (★) for true north, <strong>GN</strong> for grid north and <strong>MN</strong> with a half arrowhead for magnetic north. Each label shows its angle from true north.</p>
+  <p>In Denver, grid north is only 19' from true, too close to see. The tool spreads the lines apart so you can read them, and says so under the diagram. Go by the numbers, not the drawing.</p>
+
+  <h2>Step 3: Convert a bearing</h2>
+  <p>The rules, with east declination and grid north east of true north both counted positive:</p>
+  <div class="formula">True     = Magnetic + declination
+Grid     = True − convergence
+Magnetic = Grid − (declination − convergence)</div>
+  <p>The tool's <strong>Convert a bearing</strong> box does this for you. Two everyday cases in Denver:</p>
+  <h3>A compass reading, onto the grid</h3>
+  <p>You sight along an old fence with a hand compass and read <code>N 45° E</code>. Enter it as measured from <strong>magnetic north</strong>:</p>
+  <div class="tablewrap"><table>
+    <tr><th>North</th><th>Bearing</th></tr>
+    <tr><td>Magnetic (as read)</td><td class="num">N 45°00' E</td></tr>
+    <tr><td>True</td><td class="num">N 52°31' E</td></tr>
+    <tr><td>Grid</td><td class="num">N 52°12' E</td></tr>
+  </table></div>
+  <p>Now you can compare the fence with a line on your State Plane drawing. Remember that a hand compass is only good to a degree or so, so the result is too.</p>
+  <h3>A grid bearing, onto the compass</h3>
+  <p>Your drawing shows a line at grid <code>N 52°10' E</code>, and you want to walk it through the brush to look for the far corner. Enter it as measured from <strong>grid north</strong>. The tool gives magnetic <code>N 44°58' E</code>, so set your compass to about N 45° E and go.</p>
+
+  <div class="callout"><span class="k">East is least, west is best</span><p>The old memory aid goes from true to magnetic: with an <strong>east</strong> declination, subtract it (the magnetic bearing is less). With a <strong>west</strong> declination, add it. It's handy in the field, but the formula above doesn't depend on remembering which way the rhyme runs.</p></div>
+
+  <h2>Same thing, the other side of the country</h2>
+  <p>Declination flips sign from west to east across the US. Here's Baltimore (<code>39.2904</code>, <code>-76.6122</code>, zone Maryland) on the same date:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>Denver</th><th>Baltimore</th></tr>
+    <tr><td>Declination</td><td class="num">7°31' E</td><td class="num">10°59' W</td></tr>
+    <tr><td>Convergence</td><td class="num">0°19'17" east</td><td class="num">0°14'36" east</td></tr>
+    <tr><td>Grid to magnetic</td><td class="num">7°12' E</td><td class="num">11°14' W</td></tr>
+    <tr><td>Changing by</td><td class="num">4.8' per year west</td><td class="num">0.8' per year east</td></tr>
+    <tr><td>Compass reading N 45° E is true</td><td class="num">N 52°31' E</td><td class="num">N 34°01' E</td></tr>
+  </table></div>
+  <p>The same compass reading points 18° apart in true terms. That's why a magnetic bearing means nothing without knowing where and when it was read.</p>
+
+  <h2>Step 4: The live compass</h2>
+  <p>On a phone, tap <strong>Start compass</strong>, and allow motion access if your phone asks. Hold it flat with the top pointing the way you're facing. The rose turns with you, three needles show where each north is, and your heading reads out in all three.</p>
+  <p>It's useful for:</p>
+  <ul>
+    <li>Walking a line through brush toward a corner you're looking for.</li>
+    <li>Checking that a deed or a drawing is oriented the way you think, before you set up.</li>
+    <li>Looking for old blazed lines or fences that ran on a compass bearing.</li>
+    <li>Showing a client or a new crew member why the "north" on two plats doesn't match.</li>
+  </ul>
+  <p>It isn't for measuring anything you'll put on a plat. A phone compass is good to a few degrees at best. Steel, rebar, vehicles, power lines and phone cases with magnets all pull it off. Recalibrate it now and then by waving the phone in a figure eight, and check it against a line you know.</p>
+
+  <h2>Declination moves</h2>
+  <p>Denver's declination is shrinking by about 4.8' a year. At that rate, 40 years adds up to more than 3°, and the rate itself drifts over time. Baltimore's is moving the other way, more slowly. So a magnetic bearing in an old deed has to be read with the declination <em>from the year it was run</em>, not today's.</p>
+  <p>The model the tool uses, WMM2025, covers 2025 through 2029 only. For an old deed, look up the declination for the survey's date and place with NOAA's historical declination calculator. Then rotate the deed's bearings to true north, or better, fit them to the monuments you find, as in <a href="basis-of-bearings.html" style="color:var(--flame)">Rotating to a record basis of bearings</a>. The original surveyor's compass might not have agreed with any model. See <a href="old-surveys.html" style="color:var(--flame)">How they surveyed it back then</a>.</p>
+
+  <div class="callout"><span class="k">On the plat</span><p>Always say which north your bearings use. For grid, give the zone and datum and where the convergence was computed. For true north, say how you got it. If you show magnetic north, give the declination and its date. A north arrow with no explanation leaves the next surveyor guessing.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="old-surveys.html">How they surveyed it back then →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
