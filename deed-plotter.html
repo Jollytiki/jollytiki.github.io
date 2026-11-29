@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deed Plotter &amp; Typo Finder | Jolly Tiki</title>
+<meta name="description" content="Free deed plotter for surveyors: paste a metes and bounds description to plot it, mapcheck the closure and area, and find the typo when it does not close.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.5;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 900px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.6rem);
+       text-shadow: 0 3px 0 var(--wood-dark); margin: 1rem 0 .3rem; }
+  .lede { color: var(--muted); margin-bottom: 1.5rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+  .panel h2 { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .6rem; font-weight: 700; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .2rem; }
+  label b { color: var(--sand); font-family: "JetBrains Mono", monospace; }
+  input, select { width: 100%; padding: .6rem .7rem; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--deep); color: var(--sand); font-family: "JetBrains Mono", monospace; font-size: 1rem; }
+  input:focus, select:focus { outline: 2px solid var(--torch); outline-offset: 1px; }
+  input.given { border-color: var(--flame); }
+  input.bad { border-color: var(--hibiscus); }
+  button { cursor: pointer; padding: .55rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: transparent;
+    color: var(--sand); font-family: inherit; font-weight: 600; }
+  button:hover { border-color: var(--torch); color: var(--flame); }
+  .fields { display: grid; gap: .7rem 1rem; margin-bottom: 1rem; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); margin-bottom: .9rem; }
+  .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .copied { color: var(--leaf); font-weight: 600; align-self: center; opacity: 0; transition: opacity .2s; }
+  .err { color: var(--hibiscus); font-weight: 600; margin-top: .8rem; display: none; }
+  .warn { color: var(--torch); font-weight: 600; margin-top: .6rem; display: none; }
+  .info { color: var(--muted); margin-top: .8rem; }
+  .results { margin-top: 1.25rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; }
+  .big { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+  .big .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .3rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td { padding: .4rem .2rem; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--muted); }
+  td:first-child b { color: var(--sand); font-family: "JetBrains Mono", monospace; margin-right: .35rem; }
+  td:last-child { text-align: right; font-family: "JetBrains Mono", monospace; cursor: pointer; white-space: nowrap; }
+  td:last-child:hover { color: var(--flame); }
+  td .tag { font-family: "Karla", sans-serif; font-size: .7rem; color: var(--flame); border: 1px solid var(--flame); border-radius: 999px; padding: 0 .4rem; margin-right: .4rem; vertical-align: 1px; }
+  tr.sep td { border-bottom: 1px dashed var(--line); padding: .15rem; }
+  svg.diag { width: 100%; height: auto; display: block; }
+  svg.diag text { font-family: "JetBrains Mono", monospace; font-size: 13px; fill: var(--sand); }
+  .how { margin-top: 2rem; color: var(--muted); }
+  .how h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.15rem; margin-bottom: .5rem; }
+  .how p { margin-bottom: .6rem; }
+  .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .how a { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  .deedbox { width: 100%; min-height: 12rem; resize: vertical; padding: .7rem .8rem; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--deep); color: var(--sand); font-family: "JetBrains Mono", monospace; font-size: .9rem; line-height: 1.55; }
+  .deedbox:focus { outline: 2px solid var(--torch); outline-offset: 1px; }
+  .examples { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 1rem; align-items: center; }
+  .examples span { color: var(--muted); font-size: .85rem; margin-right: .2rem; }
+  .examples button { padding: .2rem .7rem; font-size: .85rem; font-weight: 500; color: var(--muted); }
+  .opts { grid-template-columns: repeat(4, 1fr); }
+  .flash { color: var(--leaf); font-weight: 600; margin-top: .7rem; display: none; }
+  .bigv .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  .bigv .v { font-family: "JetBrains Mono", monospace; font-weight: 700; color: var(--flame); font-size: clamp(1.7rem, 4.5vw, 2.4rem); margin-bottom: .5rem; }
+  .scroll { overflow-x: auto; }
+  .calls .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .3rem; }
+  table.wide { font-size: .85rem; white-space: nowrap; }
+  table.wide th { text-align: right; color: var(--muted); font-weight: 600; padding: .4rem .5rem; border-bottom: 1px solid var(--line); font-size: .78rem; }
+  table.wide td { text-align: right; font-family: "JetBrains Mono", monospace; padding: .35rem .5rem; color: var(--sand); }
+  table.wide td:first-child, table.wide th:first-child { text-align: left; }
+  .stage { margin-top: 1.25rem; display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; align-items: start; }
+  .plotbox { padding: .6rem; position: relative; }
+  svg.plot { width: 100%; height: auto; display: block; }
+  svg.plot text { font-family: "JetBrains Mono", monospace; font-size: 12px; fill: var(--sand); }
+  svg.plot .seg { fill: none; stroke: #f4e3c1; stroke-width: 2.6; stroke-linecap: round; transition: stroke .15s, stroke-width .15s; }
+  svg.plot .seg.bad { stroke: #e8475c; }
+  svg.plot .seg.hl { stroke: #ffc94a; stroke-width: 4.5; }
+  svg.plot .tie { fill: none; stroke: #a9bfb9; stroke-width: 1.5; stroke-dasharray: 5 5; }
+  svg.plot .ghost { fill: none; stroke: #2f8f6b; stroke-width: 2.5; stroke-dasharray: 7 5; }
+  svg.plot .badge circle { fill: #071a1d; stroke: #1f4b51; stroke-width: 1.5; transition: stroke .15s; }
+  svg.plot .badge text { font-size: 11px; font-weight: 700; fill: #a9bfb9; }
+  svg.plot .badge.hl circle { stroke: #ffc94a; }
+  svg.plot .badge.hl text { fill: #ffc94a; }
+  .plothint { position: absolute; left: 1rem; bottom: .7rem; font-size: .75rem; color: var(--muted); pointer-events: none; }
+  .verdict { font-weight: 600; margin: -.3rem 0 .8rem; }
+  .verdict.good { color: var(--leaf); } .verdict.meh { color: var(--flame); } .verdict.bad { color: var(--hibiscus); }
+  .finder { margin-top: 1rem; }
+  .finder h2 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: 1.15rem; margin-bottom: .2rem; letter-spacing: .02em; }
+  .finder .lead { color: var(--muted); margin-bottom: .9rem; }
+  .finder .lead b { color: var(--sand); }
+  .cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .8rem; }
+  .cand { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .cand:hover, .cand.on { border-color: var(--leaf); }
+  .cand.best { border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame) inset; }
+  .cand .ctop { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-bottom: .45rem; font-size: .85rem; color: var(--muted); }
+  .cand .ctop b { color: var(--sand); }
+  .chip { font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 .5rem; color: var(--muted); }
+  .chip.closes { border-color: var(--leaf); color: var(--leaf); }
+  .chip.near { border-color: var(--torch); color: var(--torch); }
+  .cand .cfix { font-family: "JetBrains Mono", monospace; font-size: 1.05rem; margin-bottom: .4rem; overflow-wrap: anywhere; }
+  .cand .cfix s { color: var(--muted); text-decoration-color: var(--hibiscus); }
+  .cand .cfix b { color: var(--flame); }
+  .cand .cmeta { font-size: .82rem; color: var(--muted); margin-bottom: .65rem; }
+  .cand .cmeta .ok { color: var(--leaf); font-weight: 600; }
+  .cand button { padding: .3rem .9rem; font-size: .85rem; }
+  .cand button:hover { border-color: var(--leaf); color: var(--leaf); }
+  .finder details { margin-top: 1rem; color: var(--muted); }
+  .finder summary { cursor: pointer; font-weight: 600; color: var(--sand); }
+  .finder ul { margin: .5rem 0 0 1.2rem; }
+  .finder li { margin-bottom: .3rem; cursor: default; }
+  .finder li:hover { color: var(--sand); }
+  .finder .missing { margin-top: .9rem; color: var(--muted); font-size: .92rem; }
+  .finder .missing b, .finder li b { color: var(--sand); font-family: "JetBrains Mono", monospace; font-weight: 500; }
+  .calls { margin-top: 1rem; }
+  table.wide td { cursor: default; }
+  table.wide td:last-child:hover { color: inherit; }
+  table.wide tr.call:hover td { background: rgba(255,201,74,.06); }
+  table.wide tr.bad td { color: var(--hibiscus); }
+  table.wide td.src { text-align: left; font-family: "Karla", sans-serif; color: var(--muted); white-space: normal; min-width: 16rem; max-width: 28rem; font-size: .82rem; }
+  table.wide td.note { text-align: left; font-family: "Karla", sans-serif; white-space: normal; min-width: 12rem; color: var(--torch); font-size: .82rem; }
+  table.wide .kind { padding: .1rem .55rem; font-size: .75rem; border-radius: 999px; }
+  table.wide .kind.tie { color: var(--muted); border-style: dashed; }
+  @media (max-width: 760px) { .stage, .opts { grid-template-columns: 1fr 1fr; } .stage { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/">← All tools</a>
+  </header>
+
+  <h1>Deed Plotter</h1>
+  <p class="lede">Paste a metes and bounds description. It's read, plotted and mapchecked as you type, and if it doesn't close, the typo finder tests the usual mistakes on every course and shows which ones fix it.</p>
+
+  <div class="panel">
+    <label for="deed">Deed description</label>
+    <textarea id="deed" class="deedbox" spellcheck="false" placeholder="Paste a description: Beginning at…; thence N 87°14'20&quot; E 412.50 feet…&#10;&#10;Or one course per line:&#10;N 87-14-20 E 412.50&#10;S 1-48-40 E 310.00"></textarea>
+    <div class="examples">
+      <span>Try:</span>
+      <button type="button" data-ex="typo">Deed with a typo</button>
+      <button type="button" data-ex="swap">Swapped letter</button>
+      <button type="button" data-ex="old">Old compass deed</button>
+      <button type="button" data-ex="curve">Lot with a curve</button>
+    </div>
+    <div class="opts">
+      <div>
+        <label for="units">Units</label>
+        <select id="units"><option value="ft" selected>Feet (acres)</option><option value="m">Meters (hectares)</option></select>
+      </div>
+      <div>
+        <label for="vara">Vara</label>
+        <select id="vara"><option value="2.7777778" selected>Texas, 33⅓ in</option><option value="2.75">California, 33 in</option></select>
+      </div>
+      <div>
+        <label for="dp">Decimals</label>
+        <select id="dp"><option value="2" selected>0.01</option><option value="3">0.001</option></select>
+      </div>
+      <div>
+        <label for="sp">Seconds precision</label>
+        <select id="sp"><option value="0" selected>Whole seconds</option><option value="1">Tenths</option></select>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="walk" type="button">▶ Walk it</button>
+      <button id="copy" type="button">Copy all</button>
+      <button id="undo" type="button" disabled>Undo fix</button>
+      <button id="clear" type="button">Clear</button>
+      <span class="copied" id="copied">Copied!</span>
+    </div>
+    <div class="flash" id="flash"></div>
+    <div class="err" id="err"></div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="stage">
+    <div class="big plotbox">
+      <svg class="plot" id="plot" viewBox="0 0 520 400" role="img" aria-label="Plot of the deed"></svg>
+      <div class="plothint" id="plothint"></div>
+    </div>
+    <div class="big">
+      <div class="bigv"><div class="k">Closure</div><div class="v" id="r-prec">—</div></div>
+      <div class="verdict" id="verdict"></div>
+      <table id="out"></table>
+    </div>
+  </div>
+
+  <div class="big finder" id="finder" style="display:none">
+    <h2>Typo finder</h2>
+    <p class="lead" id="flead"></p>
+    <div class="cands" id="cands"></div>
+    <div id="fmore"></div>
+  </div>
+
+  <div class="big scroll calls" id="callsBox" style="display:none">
+    <div class="k">Courses as read</div>
+    <table class="wide" id="calls"></table>
+  </div>
+
+  <div class="how">
+    <h2>How it works</h2>
+    <p>The description is split at each <b>thence</b>, or at each line if there's no "thence". Each course needs a bearing and a distance. Bearings can be written <code>N 87°14'20" E</code>, <code>N 87-14-20 E</code>, <code>North 87 degrees 14 minutes 20 seconds East</code>, <code>S 47 1/2 E</code> or just <code>North</code>. Distances can be in feet, chains and links, rods, poles, perches, varas or meters. A number with no unit right after the bearing uses the units setting.</p>
+    <p>If the description <b>commences</b> somewhere and then reaches a <b>point of beginning</b>, the courses before it are tie courses. They're plotted dashed and left out of the closure. Click a course's type in the table to switch it between tie and boundary.</p>
+    <p><b>Curves</b> are read from the radius, the central angle or arc length, and the chord bearing and distance. The chord goes into the closure, and the sliver between the chord and the arc is added to or taken from the area. If the chord bearing is missing, the curve is assumed tangent to the course before it. If the curve's parts don't agree with each other, you get a note.</p>
+    <p>The <b>typo finder</b> runs when the deed closes worse than 1:10,000. On every course it tries swapping N and S, swapping E and W, writing the course backward, measuring from the wrong axis (90° minus the angle), transposing or misreading any digit of the degrees, minutes, seconds or distance, swapping minutes and seconds, and moving the decimal point. Fixes that close the deed come first, and a fix whose area also matches the deed's "containing" call is marked. It also shows the single distance or bearing change that would close it, and the course that would close it if one was left out.</p>
+    <p>A fix tells you what the deed probably meant. It doesn't change what the deed says. The field note <a href="notes/reading-deeds.html">Reading and checking a deed description</a> works through an example by hand. For a desktop version with plotting and printing, see <a href="/#projects">MapCheck</a>. Everything runs in your browser, and the description never leaves your computer.</p>
+  </div>
+
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
+</div>
+
+<script>
+// ===== MATH START =====
+function toNum(s) {
+  if (typeof s === 'number') return s;
+  const t = String(s).replace(/,/g, '').trim();
+  if (t === '' || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return NaN;
+  return parseFloat(t);
+}
+// Decimal degrees -> D°MM'SS" with carry-safe rounding
+function dms(deg, secDp) {
+  secDp = secDp || 0;
+  const f = Math.pow(10, secDp);
+  let totalSec = Math.round(deg * 3600 * f) / f;
+  let d = Math.floor(totalSec / 3600 + 1e-12);
+  let rem = totalSec - d * 3600;
+  let m = Math.floor(rem / 60 + 1e-12);
+  let s = rem - m * 60;
+  if (s < 0) s = 0;
+  const sStr = s.toFixed(secDp);
+  const sPad = secDp ? sStr.padStart(3 + secDp, '0') : sStr.padStart(2, '0');
+  return d + '°' + String(m).padStart(2, '0') + "'" + sPad + '"';
+}
+function normAz(a) { a = a % 360; if (a < 0) a += 360; return a; }
+// Round an azimuth to display precision (in seconds) and keep it in [0, 360)
+function roundAz(az, secDp) {
+  const f = Math.pow(10, secDp || 0);
+  return normAz(Math.round(az * 3600 * f) / (3600 * f));
+}
+function azDms(az, secDp) { return dms(roundAz(az, secDp), secDp); }
+function bearingFromAz(az, secDp) {
+  // Round first, so 89°59'59.9" displays as N 90°00'00" E instead of landing in the wrong quadrant
+  az = roundAz(az, secDp);
+  let ns, ew, ang;
+  if (az <= 90)       { ns = 'N'; ew = 'E'; ang = az; }
+  else if (az <= 180) { ns = 'S'; ew = 'E'; ang = 180 - az; }
+  else if (az <= 270) { ns = 'S'; ew = 'W'; ang = az - 180; }
+  else                { ns = 'N'; ew = 'W'; ang = 360 - az; }
+  return ns + ' ' + dms(ang, secDp) + ' ' + ew;
+}
+// Signed DMS (dms() handles non-negative values only)
+function sdms(deg, secDp) { return (deg < 0 ? '−' : '') + dms(Math.abs(deg), secDp); }
+// DD.MMSS calculator format, e.g. 45°30'15" -> 45.3015
+function packed(deg, secDp) {
+  secDp = secDp || 0;
+  const f = Math.pow(10, secDp);
+  const neg = deg < 0;
+  const tot = Math.round(Math.abs(deg) * 3600 * f);   // integer units of 1/f seconds
+  const d = Math.floor(tot / (3600 * f));
+  const m = Math.floor((tot - d * 3600 * f) / (60 * f));
+  const sUnits = tot - d * 3600 * f - m * 60 * f;
+  const sWhole = Math.floor(sUnits / f), sFrac = sUnits - sWhole * f;
+  let out = d + '.' + String(m).padStart(2, '0') + String(sWhole).padStart(2, '0');
+  if (secDp) out += String(sFrac).padStart(secDp, '0');
+  return (neg ? '−' : '') + out;
+}
+// Parse DD.MMSS string -> decimal degrees. Returns {deg, warn} or null
+function parsePacked(t) {
+  const m = /^([-+]?)(\d*)(?:\.(\d*))?$/.exec(t);
+  if (!m || (m[2] === '' && !m[3])) return null;
+  const frac = (m[3] || '').padEnd(4, '0');
+  const d = Number(m[2] || 0), mm = Number(frac.slice(0, 2));
+  const ss = Number(frac.slice(2, 4) + '.' + (frac.slice(4) || '0'));
+  const warn = (mm >= 60 || ss >= 60) ? 'Minutes and seconds should be under 60 in DD.MMSS format. Did you mean decimal degrees?' : '';
+  const v = d + mm / 60 + ss / 3600;
+  return { deg: m[1] === '-' ? -v : v, warn };
+}
+// Parse DMS with any separators. Returns {deg, warn} or null
+function parseDms(t) {
+  let sign = 1;
+  t = t.trim();
+  if (/^[-−]/.test(t)) { sign = -1; t = t.slice(1).trim(); }
+  else if (t[0] === '+') t = t.slice(1).trim();
+  const parts = t.split(/\s*(?:°|º|˚|d|deg|'|’|′|m|min|"|”|″|''|s|sec|:|-|\s)+\s*/i).filter(p => p !== '');
+  if (parts.length < 1 || parts.length > 3) return null;
+  if (!parts.every(p => /^(\d+\.?\d*|\.\d+)$/.test(p))) return null;
+  const [d, m = 0, s = 0] = parts.map(Number);
+  let warn = '';
+  if (m >= 60 || s >= 60) warn = 'Minutes and seconds are normally under 60. Check the value you typed.';
+  if (parts.length > 1 && !Number.isInteger(d)) warn = 'Degrees has decimals and minutes too. Check the value you typed.';
+  return { deg: sign * (d + m / 60 + s / 3600), warn };
+}
+// Main parser. mode: how to read a plain number (dd | dms | rad | gon)
+function parseAngle(input, mode) {
+  let t = String(input).trim().replace(/,/g, '');
+  if (t === '') return { empty: true };
+  let bearing = null;
+  const b = /^([NS])\s*(.+?)\s*([EW])$/i.exec(t);
+  if (b) { bearing = { ns: b[1].toUpperCase(), ew: b[3].toUpperCase() }; t = b[2]; }
+  let r, kind;
+  if (/^[-+−]?(\d+\.?\d*|\.\d+)$/.test(t)) {
+    const n = Number(t.replace('−', '-'));
+    if (mode === 'dms') { r = parsePacked(t.replace('−', '-')); kind = 'DD.MMSS'; }
+    else if (mode === 'rad') { r = { deg: n * 180 / Math.PI, warn: '' }; kind = 'radians'; }
+    else if (mode === 'gon') { r = { deg: n * 0.9, warn: '' }; kind = 'gons'; }
+    else { r = { deg: n, warn: '' }; kind = 'decimal degrees'; }
+  } else {
+    r = parseDms(t); kind = 'degrees-minutes-seconds';
+  }
+  if (!r || !isFinite(r.deg)) return { error: "Couldn't read that. Try 45°30'15\", 45 30 15, 45.5 or N 45-30-15 E." };
+  if (bearing) {
+    if (r.deg < 0 || r.deg > 90) return { error: 'A bearing angle has to be between 0° and 90°.' };
+    const a = r.deg;
+    const az = bearing.ns === 'N' ? (bearing.ew === 'E' ? a : 360 - a) : (bearing.ew === 'E' ? 180 - a : 180 + a);
+    return { deg: a, az: normAz(az), kind: 'bearing in ' + kind, warn: r.warn };
+  }
+  return { deg: r.deg, kind, warn: r.warn };
+}
+// deg: the angle to show in DMS/decimal. azIn: direction for bearings (defaults to deg read as an azimuth)
+function convert(deg, secDp, azIn) {
+  const az = roundAz(azIn === undefined ? deg : azIn, secDp);
+  const baz = normAz(az + 180);
+  const dmin = Math.abs(deg) * 60, dd = Math.floor(Math.abs(deg) + 1e-12);
+  return {
+    dms: sdms(deg, secDp),
+    dd: (deg < 0 ? '−' : '') + Math.abs(deg).toFixed(8).replace(/0+$/, '').replace(/\.$/, '') + '°',
+    pk: packed(deg, secDp),
+    az: dms(az, secDp),
+    brg: bearingFromAz(az, secDp),
+    baz: dms(baz, secDp),
+    bb: bearingFromAz(baz, secDp),
+    rad: (deg * Math.PI / 180).toFixed(10),
+    gon: (deg / 0.9).toFixed(6) + ' gon',
+    dm: (deg < 0 ? '−' : '') + dd + '°' + (dmin - dd * 60).toFixed(4).padStart(7, '0') + "'",
+    azDeg: az
+  };
+}
+// ===== MATH END =====
+// ===== SHARED HELPERS =====
+const RAD = Math.PI / 180;
+function fmtLen(v, dp) {
+  return isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : '—';
+}
+function fmtNE(v, dp) { return isFinite(v) ? v.toFixed(dp) : '—'; }
+// Read a direction: a quadrant bearing, or a plain angle taken as an azimuth from north
+function readDir(text, mode) {
+  const p = parseAngle(text, mode);
+  if (p.empty || p.error) return p;
+  return { az: p.az !== undefined ? p.az : normAz(p.deg), warn: p.warn, bearing: p.az !== undefined };
+}
+// undefined = blank, NaN = not a number
+function readNum(text) {
+  const t = String(text).trim();
+  return t === '' ? undefined : toNum(t);
+}
+// Inverse between two N/E points
+function inverse(n1, e1, n2, e2) {
+  const dn = n2 - n1, de = e2 - e1;
+  return { dist: Math.hypot(dn, de), az: normAz(Math.atan2(de, dn) / RAD) };
+}
+// "12+34.56" or "1234.56" -> 1234.56
+function parseStation(t) {
+  t = String(t).replace(/,/g, '').trim();
+  if (t === '') return undefined;
+  const m = /^([-+]?)(\d+)\s*\+\s*(\d+(?:\.\d*)?)$/.exec(t);
+  if (m) { const v = Number(m[2]) * 100 + Number(m[3]); return m[1] === '-' ? -v : v; }
+  const n = toNum(t);
+  return isFinite(n) ? n : NaN;
+}
+function fmtStation(v, dp) {
+  const neg = v < 0, f = Math.pow(10, dp);
+  const u = Math.round(Math.abs(v) * f);
+  const hund = Math.floor(u / (100 * f)), rest = (u - hund * 100 * f) / f;
+  return (neg ? '−' : '') + hund + '+' + rest.toFixed(dp).padStart(3 + dp, '0');
+}
+// Fit N/E points into a W×H box, north up, equal scale. Returns p => [x, y]
+function fitter(pts, W, H, pad) {
+  const ns = pts.map(p => p[0]), es = pts.map(p => p[1]);
+  const n0 = Math.min(...ns), n1 = Math.max(...ns), e0 = Math.min(...es), e1 = Math.max(...es);
+  const s = Math.min((W - 2 * pad) / ((e1 - e0) || 1), (H - 2 * pad) / ((n1 - n0) || 1));
+  const cx = (e0 + e1) / 2, cy = (n0 + n1) / 2;
+  return p => [W / 2 + (p[1] - cx) * s, H / 2 - (p[0] - cy) * s];
+}
+const svgEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function svgLine(a, b, st) { return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" ' + st + '/>'; }
+function svgDot(a, r, fill) { return '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1].toFixed(1) + '" r="' + r + '" fill="' + fill + '"/>'; }
+function svgText(a, t, dx, dy, st, anchor) { return '<text x="' + (a[0] + dx).toFixed(1) + '" y="' + (a[1] + dy).toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" ' + (st || '') + '>' + svgEsc(t) + '</text>'; }
+// Result rows: [label, value, given?] -> table HTML. A null row is a separator.
+function tableRows(rows) {
+  return rows.map(r => r === null ? '<tr class="sep"><td></td><td></td></tr>'
+    : '<tr><td>' + r[0] + '</td><td>' + (r[2] ? '<span class="tag">given</span>' : '') + '<span>' + svgEsc(r[1]) + '</span></td></tr>').join('');
+}
+function rowsText(rows) { return rows.filter(r => r).map(r => r[0].replace(/<[^>]+>/g, '') + ': ' + r[1]).join('\n'); }
+// Click a result to copy it; the Copy all button copies getText()
+function setupCopy(getText) {
+  const flash = () => { const c = document.getElementById('copied'); c.style.opacity = 1; setTimeout(() => c.style.opacity = 0, 1500); };
+  const copy = async t => { try { await navigator.clipboard.writeText(t); flash(); } catch (e) {} };
+  document.addEventListener('click', e => {
+    const td = e.target.closest('.big td:not(:first-child)'); if (!td) return;
+    const span = td.querySelector('span:last-child'); const v = span ? span.textContent : td.textContent;
+    if (v && v !== '—') copy(v);
+  });
+  const btn = document.getElementById('copy');
+  if (btn) btn.onclick = () => { const t = getText(); if (t) copy(t); };
+}
+function showMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none'; }
+// ===== SHARED HELPERS END =====
+// ===== DEED ENGINE =====
+// Parses a metes and bounds description, computes closure and area, and hunts for typos.
+const DEED_RAD = Math.PI / 180;
+const DEED_NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)';
+const DEED_UNIT = "(feet|foot|ft\\.?|chains?|chs?\\.?|links?|lks?\\.?|rods?|poles?|perch(?:es)?|varas?|vrs?\\.?|meters?|metres?|m(?![a-z])|'(?!'))";
+const DEED_FRAC = { '½': .5, '¼': .25, '¾': .75, '1/2': .5, '1/4': .25, '3/4': .75 };
+const DEED_ANG = '(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(½|¼|¾|1\\/2|1\\/4|3\\/4)(?![\\d]))?' +
+  '(?:(?:\\s*(?:°|º|˚|degrees?|degs?\\.?|d(?![a-z]))\\s*|\\s*-\\s*|\\s+)(\\d{1,2}(?:\\.\\d+)?)' +
+    '(?:(?:\\s*(?:\'|′|’|minutes?|mins?\\.?|m(?![a-z]))\\s*|\\s*-\\s*|\\s+)(\\d{1,2}(?:\\.\\d+)?)(?:\\s*(?:"|″|”|\'\'|seconds?|secs?\\.?|s(?![a-z])))?' +
+    '|\\s*(?:\'|′|’|minutes?|mins?\\.?))?)?' +
+  '(?:\\s*(?:°|º|˚|degrees?|degs?\\.?))?';
+const DEED_QUAD = new RegExp('\\b(N|S|North|South)\\.?\\s*' + DEED_ANG + '\\s*(E|W|East|West)(?![a-z])', 'gi');
+const DEED_CARD = /^[\s,]*(?:due\s+)?(North|South|East|West)(?![a-z])/i;
+const DEED_DIST = new RegExp(DEED_NUM + '\\s*(?:' + DEED_UNIT + '(?![a-z]))?', 'gi');
+const DEED_POB = /(?:true\s+)?(?:point|place)\s+of\s+beginning|\bP\.\s?O\.\s?B\.?|\bPOB\b/i;
+
+function deedUnitFactor(u, opts) {
+  if (!u) return opts.unit === 'm' ? 1 / 0.3048 : 1;
+  u = u.toLowerCase().replace(/\.$/, '');
+  if (u === "'" || /^(feet|foot|ft)$/.test(u)) return 1;
+  if (/^chs?$|^chains?$/.test(u)) return 66;
+  if (/^links?$|^lks?$/.test(u)) return 0.66;
+  if (/^(rods?|poles?|perch|perches)$/.test(u)) return 16.5;
+  if (/^(varas?|vrs?)$/.test(u)) return opts.vara || 33.3333333 / 12;
+  if (/^(meters?|metres?|m)$/.test(u)) return 1 / 0.3048;
+  return 1;
+}
+function deedAngle(m, i) { // m[i]=deg, m[i+1]=frac, m[i+2]=min, m[i+3]=sec
+  const d = parseFloat(m[i]) + (m[i + 1] ? DEED_FRAC[m[i + 1]] : 0);
+  const mi = m[i + 2] !== undefined ? parseFloat(m[i + 2]) : 0, s = m[i + 3] !== undefined ? parseFloat(m[i + 3]) : 0;
+  return { angle: d + mi / 60 + s / 3600, deg: m[i], frac: m[i + 1] || '', min: m[i + 2], sec: m[i + 3], bad: mi >= 60 || s >= 60 };
+}
+function quadAz(ns, ew, ang) {
+  ns = ns[0].toUpperCase(); ew = ew[0].toUpperCase();
+  if (ns === 'N') return ew === 'E' ? ang : 360 - ang;
+  return ew === 'E' ? 180 - ang : 180 + ang;
+}
+// First quadrant bearing in T between a and b
+function findBearing(T, a, b) {
+  DEED_QUAD.lastIndex = a;
+  const m = DEED_QUAD.exec(T);
+  if (!m || m.index >= b) return null;
+  const A = deedAngle(m, 2);
+  return { start: m.index, end: m.index + m[0].length, text: m[0], ns: m[1][0].toUpperCase(), ew: m[6][0].toUpperCase(),
+    angle: A.angle, deg: A.deg, frac: A.frac, min: A.min, sec: A.sec, bad: A.bad || A.angle > 90, az: quadAz(m[1], m[6], A.angle) };
+}
+// Distance after position a (before b). Prefers a number with a unit; a bare number counts only right after the bearing.
+function findDistance(T, a, b, opts) {
+  DEED_DIST.lastIndex = a;
+  let m, first = true;
+  while ((m = DEED_DIST.exec(T)) && m.index < b) {
+    if (m[0] === '') { DEED_DIST.lastIndex++; continue; }
+    const between = T.slice(a, m.index);
+    const near = first && /^[\s,]*(?:(?:for\s+)?a\s+distance\s+of|distant|for)?[\s,]*$/i.test(between);
+    first = false;
+    if (!m[2] && !near) continue;
+    if (/^\d+(?:\.\d+)?$/.test(m[1]) && /[\/]/.test(T[m.index + m[0].length] || '')) continue;
+    const f = deedUnitFactor(m[2], opts);
+    let ft = parseFloat(m[1].replace(/,/g, '')) * f;
+    const numEnd = m.index + m[1].length;
+    let end = m.index + m[0].length, extra = null;
+    if (m[2] && /^ch/i.test(m[2])) { // "12 chains 50 links"
+      const lk = /^\s*(?:and\s+)?(\d+(?:\.\d+)?)\s*(links?|lks?\.?)(?![a-z])/i.exec(T.slice(end));
+      if (lk) { ft += parseFloat(lk[1]) * 0.66; extra = lk[1] + ' links'; end += lk[0].length; }
+    }
+    return { start: m.index, end, numStart: m.index, numEnd, num: m[1], unit: m[2] || '', factor: f, ft, extra };
+  }
+  return null;
+}
+function findAngleAfter(T, re, a, b) {
+  re.lastIndex = a;
+  const m = re.exec(T);
+  if (!m || m.index >= b) return null;
+  return deedAngle(m, 1).angle;
+}
+
+function parseDeed(T, opts) {
+  opts = opts || {};
+  const out = { calls: [], warnings: [], mode: '', deedArea: null };
+  const thenceRe = /\bthence\b/gi;
+  const segs = [];
+  let m;
+  if (/\bthence\b/i.test(T)) {
+    out.mode = 'deed';
+    const idx = [];
+    while ((m = thenceRe.exec(T))) idx.push([m.index, m.index + m[0].length]);
+    const head = T.slice(0, idx[0][0]);
+    if (findBearing(T, 0, idx[0][0]) && /^\s*(N|S|North|South)\b/i.test(head)) segs.push([0, idx[0][0]]);
+    idx.forEach((p, i) => segs.push([p[1], i + 1 < idx.length ? idx[i + 1][0] : T.length]));
+  } else {
+    out.mode = 'lines';
+    const re = /[^\n;]+/g;
+    while ((m = re.exec(T))) segs.push([m.index, m.index + m[0].length]);
+  }
+  // Tie courses: calls before the first "point of beginning" when the deed commences somewhere else
+  const pob = DEED_POB.exec(T);
+  const pobIdx = pob && /commenc/i.test(T.slice(0, pob.index)) ? pob.index : -1;
+  const curveRadius = new RegExp('radius(?:\\s+of)?[\\s:=]*' + DEED_NUM + '\\s*(?:' + DEED_UNIT + '(?![a-z]))?', 'i');
+  const curveArc = new RegExp('arc(?:\\s+length|\\s+distance)?(?:\\s+of)?[\\s:=]*' + DEED_NUM + '\\s*(?:' + DEED_UNIT + '(?![a-z]))?', 'i');
+  const curveDelta = new RegExp('(?:central\\s+angle|delta(?:\\s+angle)?|Δ|interior\\s+angle)(?:\\s+of)?[\\s:=]*' + DEED_ANG, 'gi');
+  let prevAhead = null;
+  segs.forEach(([a, b]) => {
+    const S = T.slice(a, b);
+    if (!S.trim()) return;
+    const call = { src: { start: a, end: b }, notes: [] };
+    if (/\bcurve\b/i.test(S)) {
+      call.kind = 'curve';
+      const r = curveRadius.exec(S), arc = curveArc.exec(S);
+      const R = r ? parseFloat(r[1].replace(/,/g, '')) * deedUnitFactor(r[2], opts) : NaN;
+      const L = arc ? parseFloat(arc[1].replace(/,/g, '')) * deedUnitFactor(arc[2], opts) : NaN;
+      let delta = findAngleAfter(T, curveDelta, a, b);
+      const dir = /\b(right|clockwise)\b/i.test(S) && !/counter-?clockwise/i.test(S) ? 'R' : /\b(left|counter-?clockwise)\b/i.test(S) ? 'L' : '';
+      const ci = S.search(/chord/i);
+      let cb = null, cd = null;
+      if (ci >= 0) {
+        cb = findBearing(T, a + ci, b);
+        if (cb) cd = findDistance(T, cb.end, b, opts);
+      }
+      let rad = R;
+      if (delta === null && isFinite(L) && isFinite(R) && R > 0) delta = L / R / DEED_RAD;
+      if (!isFinite(rad) && delta && isFinite(L)) rad = L / (delta * DEED_RAD);
+      if (!isFinite(rad) && delta && cd) rad = cd.ft / (2 * Math.sin(delta * DEED_RAD / 2));
+      if (delta === null && cd && isFinite(rad)) delta = 2 * Math.asin(Math.min(1, cd.ft / (2 * rad))) / DEED_RAD;
+      if (!isFinite(rad) || delta === null) {
+        call.kind = 'bad'; call.why = "Couldn't read this curve. It needs a radius plus a central angle, arc length or chord.";
+      } else {
+        const chordCalc = 2 * rad * Math.sin(delta * DEED_RAD / 2);
+        if (cd && Math.abs(cd.ft - chordCalc) > 0.015 + 1e-4 * chordCalc)
+          call.notes.push('Chord ' + cd.ft.toFixed(2) + " doesn't match the radius and central angle (they give " + chordCalc.toFixed(2) + ').');
+        if (isFinite(L) && isFinite(R) && r && findAngleAfter(T, curveDelta, a, b) !== null && Math.abs(R * delta * DEED_RAD - L) > 0.015 + 1e-4 * L)
+          call.notes.push('Arc length ' + L.toFixed(2) + " doesn't match the radius and central angle (they give " + (R * delta * DEED_RAD).toFixed(2) + ').');
+        let chordAz;
+        if (cb && !cb.bad) chordAz = cb.az;
+        else if (prevAhead !== null && dir) { chordAz = prevAhead + (dir === 'R' ? 1 : -1) * delta / 2; call.notes.push('No chord bearing, so the curve is assumed tangent to the course before it.'); }
+        else { call.kind = 'bad'; call.why = 'This curve has no chord bearing, and there is no course before it to be tangent to.'; }
+        if (call.kind === 'curve') {
+          if (!dir) call.notes.push("The deed doesn't say whether the curve turns right or left, so its area is left out.");
+          Object.assign(call, { az: chordAz, dist: cd ? cd.ft : chordCalc, brgTok: cb && !cb.bad ? cb : null, distTok: cd,
+            curve: { R: rad, delta, L: rad * delta * DEED_RAD, dir, seg: rad * rad / 2 * (delta * DEED_RAD - Math.sin(delta * DEED_RAD)) } });
+          prevAhead = chordAz + (dir === 'L' ? -1 : 1) * delta / 2;
+          call.key = cb ? cb.start : a;
+        }
+      }
+    } else {
+      let br = findBearing(T, a, b);
+      if (!br) {
+        const c = DEED_CARD.exec(S);
+        if (c) {
+          const w = c[1][0].toUpperCase(), az = { N: 0, E: 90, S: 180, W: 270 }[w];
+          br = { start: a + c.index + c[0].length - c[1].length, end: a + c.index + c[0].length, text: c[1], cardinal: true, az, angle: 0, ns: '', ew: '', bad: false };
+        }
+      }
+      if (!br) { if (out.mode === 'deed' && /\d/.test(S) && /feet|ft|chains|rods|varas|meters|along/i.test(S)) { call.kind = 'bad'; call.why = 'No bearing found in this course.'; } else return; }
+      else if (br.bad) { call.kind = 'bad'; call.why = 'Bearing ' + br.text.trim() + " isn't valid (angle over 90°, or minutes or seconds over 60)."; }
+      else {
+        const d = findDistance(T, br.end, b, opts);
+        if (!d) { call.kind = 'bad'; call.why = 'Found the bearing ' + br.text.trim() + ' but no distance.'; }
+        else { Object.assign(call, { kind: 'line', az: br.az, dist: d.ft, brgTok: br.cardinal ? null : br, cardinal: br.cardinal ? br.text : null, distTok: d }); prevAhead = br.az; call.key = br.start; }
+      }
+    }
+    if (call.key === undefined) call.key = a;
+    call.tie = pobIdx >= 0 && call.key < pobIdx;
+    if (opts.tieOverride && opts.tieOverride[call.key] !== undefined) call.tie = opts.tieOverride[call.key];
+    call.snippet = S.replace(/\s+/g, ' ').trim();
+    out.calls.push(call);
+  });
+  const ar = new RegExp('contain(?:s|ing)\\s+(?:an?\\s+area\\s+of\\s+)?' + DEED_NUM + '\\s*(acres?|ac\\.?|square\\s+feet|sq\\.?\\s*ft\\.?|s\\.?f\\.?|hectares?|ha|square\\s+meters?|sq\\.?\\s*m)(?![a-z])', 'i').exec(T);
+  if (ar) {
+    const u = ar[2].toLowerCase();
+    const unit = /^ac/.test(u) ? 'ac' : /^h/.test(u) ? 'ha' : /m$|meter/.test(u) ? 'm2' : 'sqft';
+    const dec = (ar[1].split('.')[1] || '').length;
+    out.deedArea = { value: parseFloat(ar[1].replace(/,/g, '')), unit, decimals: dec, text: ar[0] };
+  }
+  return out;
+}
+
+// Vector of one call, in feet
+function callVec(c) { return [c.dist * Math.cos(c.az * DEED_RAD), c.dist * Math.sin(c.az * DEED_RAD)]; }
+
+// Closure and area. calls: parsed calls (bad ones are skipped but flagged).
+function deedGeometry(calls) {
+  const ties = calls.filter(c => c.tie && c.kind !== 'bad'), body = calls.filter(c => !c.tie && c.kind !== 'bad');
+  let p = [0, 0];
+  const tiePts = [p.slice()];
+  ties.forEach(c => { const v = callVec(c); p = [p[0] + v[0], p[1] + v[1]]; tiePts.push(p.slice()); });
+  const pob = p.slice(), pts = [pob.slice()];
+  let perim = 0;
+  body.forEach(c => { const v = callVec(c); p = [p[0] + v[0], p[1] + v[1]]; pts.push(p.slice()); perim += c.curve ? c.curve.L : c.dist; });
+  const err = [p[0] - pob[0], p[1] - pob[1]];
+  const errLen = Math.hypot(err[0], err[1]);
+  return { tiePts, pts, pob, err, errLen, perim, area: deedArea(pts, body), precision: errLen > 1e-9 ? perim / errLen : Infinity, body };
+}
+function deedArea(pts, body) {
+  if (body.length < 2) return 0;
+  let s = 0;
+  for (let i = 0; i < pts.length - 1; i++) s += pts[i][1] * pts[i + 1][0] - pts[i + 1][1] * pts[i][0];
+  s += pts[pts.length - 1][1] * pts[0][0] - pts[0][1] * pts[pts.length - 1][0];
+  let cw = -s / 2; // positive when the parcel runs clockwise
+  body.forEach(c => { if (c.curve && c.curve.dir) cw += (c.curve.dir === 'R' ? 1 : -1) * c.curve.seg; });
+  return Math.abs(cw);
+}
+function areaIn(sqft, unit) { return unit === 'ac' ? sqft / 43560 : unit === 'ha' ? sqft * 0.09290304 / 10000 : unit === 'm2' ? sqft * 0.09290304 : sqft; }
+function areaMatches(sqft, da) {
+  if (!da) return null;
+  const v = areaIn(sqft, da.unit), tol = 0.5 * Math.pow(10, -da.decimals) + 1e-9;
+  return Math.abs(v - da.value) <= tol;
+}
+
+// ----- Typo finder -----
+function fmtLike(orig, value) { // format a number with the same decimals and comma style as orig
+  const dec = (orig.split('.')[1] || '').length;
+  let s = value.toFixed(dec);
+  if (/,/.test(orig)) { const [i, f] = s.split('.'); s = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (f !== undefined ? '.' + f : ''); }
+  return s;
+}
+function distVariants(tok) {
+  const out = [], raw = tok.num.replace(/,/g, ''), digits = [];
+  for (let i = 0; i < raw.length; i++) if (/\d/.test(raw[i])) digits.push(i);
+  const intLen = raw.split('.')[0].length;
+  const add = (s, label) => { const v = parseFloat(s); if (v > 0 && Math.abs(v - parseFloat(raw)) > 1e-9) out.push({ value: v, text: fmtLike(tok.num, v), label }); };
+  for (let k = 0; k + 1 < digits.length; k++) {
+    const i = digits[k], j = digits[k + 1];
+    if (raw[i] === raw[j]) continue;
+    const a = raw.split(''); [a[i], a[j]] = [a[j], a[i]];
+    if (a[0] === '0' && intLen > 1) continue;
+    add(a.join(''), 'transposed digits');
+  }
+  digits.forEach(i => { for (let d = 0; d <= 9; d++) {
+    if (String(d) === raw[i] || (i === 0 && d === 0 && intLen > 1)) continue;
+    const a = raw.split(''); a[i] = String(d); add(a.join(''), 'one digit misread');
+  } });
+  add(String(parseFloat(raw) * 10), 'decimal point moved'); add(String(parseFloat(raw) / 10), 'decimal point moved');
+  return out;
+}
+function brgText(ns, ang, ew, tok) {
+  return ns + ' ' + dmsShort(ang, tok) + ' ' + ew;
+}
+function dmsShort(ang, tok) {
+  const hasSec = tok && tok.sec !== undefined, hasMin = tok && tok.min !== undefined;
+  let t = Math.round(ang * 3600), d = Math.floor(t / 3600), mi = Math.floor((t % 3600) / 60), s = t % 60;
+  const degSym = !tok || /°|º|˚|deg/i.test(tok.text) || hasMin ? '°' : '';
+  if (!hasSec && !hasMin && t % 3600 === 0) return d + degSym;
+  if (!hasSec && s === 0) return d + '°' + String(mi).padStart(2, '0') + "'";
+  return d + '°' + String(mi).padStart(2, '0') + "'" + String(s).padStart(2, '0') + '"';
+}
+function brgVariants(tok) {
+  const out = [], { ns, ew } = tok;
+  const flip = { N: 'S', S: 'N', E: 'W', W: 'E' };
+  const add = (n, ang, e, label) => {
+    if (!(ang >= 0 && ang <= 90)) return;
+    const az = quadAz(n, e, ang);
+    out.push({ az, text: brgText(n, ang, e, tok), label });
+  };
+  add(flip[ns], tok.angle, ew, 'N and S swapped');
+  add(ns, tok.angle, flip[ew], 'E and W swapped');
+  add(flip[ns], tok.angle, flip[ew], 'course written backward');
+  if (tok.angle > 0 && tok.angle < 90) add(ns, 90 - tok.angle, ew, 'angle measured from the wrong axis (90° − angle)');
+  const D = parseFloat(tok.deg) + (tok.frac ? DEED_FRAC[tok.frac] : 0), M = tok.min !== undefined ? parseFloat(tok.min) : 0, S = tok.sec !== undefined ? parseFloat(tok.sec) : 0;
+  const ang = (d, m, s) => d + m / 60 + s / 3600;
+  const fieldVariants = (str, max, apply, name) => {
+    if (str === undefined || /\./.test(str)) return;
+    const p = str.padStart(2, '0');
+    if (p[0] !== p[1]) { const v = parseInt(p[1] + p[0], 10); if (v <= max) apply(v, name + ' digits transposed'); }
+    for (let i = 0; i < p.length; i++) for (let dgt = 0; dgt <= 9; dgt++) {
+      if (String(dgt) === p[i]) continue;
+      const q = p.split(''); q[i] = String(dgt); const v = parseInt(q.join(''), 10);
+      if (v <= max) apply(v, name + ' digit misread');
+    }
+  };
+  fieldVariants(tok.deg, 90, (v, l) => add(ns, ang(v + (tok.frac ? DEED_FRAC[tok.frac] : 0), M, S), ew, l), 'degree');
+  fieldVariants(tok.min, 59, (v, l) => add(ns, ang(D, v, S), ew, l), 'minute');
+  fieldVariants(tok.sec, 59, (v, l) => add(ns, ang(D, M, v), ew, l), 'second');
+  if (tok.sec !== undefined && M !== S) add(ns, ang(D, S, M), ew, 'minutes and seconds swapped');
+  return out;
+}
+
+// Returns { typos: [...], fits: [...], missing: {az, dist} } ranked by how well each closes
+function findTypos(calls, geo, deedArea) {
+  const res = { typos: [], fits: [], missing: null, closeTol: Math.max(0.05, geo.perim / 5000) };
+  if (geo.errLen < 1e-6 || geo.body.length < 2 || geo.precision >= 10000) { res.fine = true; return res; }
+  const E = geo.err;
+  res.missing = { az: normAzD(Math.atan2(-E[1], -E[0]) / DEED_RAD), dist: geo.errLen };
+  const limit = geo.errLen * 0.25;
+  const evalCand = (c, newAz, newDist) => {
+    const v = callVec(c), w = [newDist * Math.cos(newAz * DEED_RAD), newDist * Math.sin(newAz * DEED_RAD)];
+    const e2 = [E[0] - v[0] + w[0], E[1] - v[1] + w[1]];
+    return Math.hypot(e2[0], e2[1]);
+  };
+  const withArea = (c, newAz, newDist) => {
+    const mod = calls.map(x => x === c ? Object.assign({}, x, { az: newAz, dist: newDist }) : x);
+    const g = deedGeometry(mod);
+    return { area: g.area, precision: g.precision, match: areaMatches(g.area, deedArea) };
+  };
+  geo.body.forEach(c => {
+    const n = calls.indexOf(c) + 1;
+    if (c.distTok) distVariants(c.distTok).forEach(v => {
+      const nd = v.value * c.distTok.factor + (c.distTok.extra ? c.dist - parseFloat(c.distTok.num.replace(/,/g, '')) * c.distTok.factor : 0);
+      const r = evalCand(c, c.az, nd);
+      if (r < limit) res.typos.push(Object.assign({ n, call: c, field: 'dist', from: c.distTok.num, to: v.text, label: v.label, residual: r, newAz: c.az, newDist: nd,
+        start: c.distTok.numStart, end: c.distTok.numEnd }, withArea(c, c.az, nd)));
+    });
+    if (c.brgTok) brgVariants(c.brgTok).forEach(v => {
+      const r = evalCand(c, v.az, c.dist);
+      if (r < limit) res.typos.push(Object.assign({ n, call: c, field: 'brg', from: c.brgTok.text.trim(), to: v.text, label: v.label, residual: r, newAz: v.az, newDist: c.dist,
+        start: c.brgTok.start, end: c.brgTok.end }, withArea(c, v.az, c.dist)));
+    });
+    // Solved fits: the one distance, or the one bearing, that would close it
+    const u = [Math.cos(c.az * DEED_RAD), Math.sin(c.az * DEED_RAD)];
+    const p = E[0] * u[0] + E[1] * u[1], nd = c.dist - p;
+    if (nd > 0) { const r = evalCand(c, c.az, nd); if (r < limit) res.fits.push(Object.assign({ n, call: c, field: 'dist', to: nd, residual: r, newAz: c.az, newDist: nd }, withArea(c, c.az, nd))); }
+    const v = callVec(c), need = [v[0] - E[0], v[1] - E[1]], len = Math.hypot(need[0], need[1]);
+    if (Math.abs(len - c.dist) < limit) { const az = normAzD(Math.atan2(need[1], need[0]) / DEED_RAD), r = evalCand(c, az, c.dist);
+      if (r < limit) res.fits.push(Object.assign({ n, call: c, field: 'brg', to: az, residual: r, newAz: az, newDist: c.dist }, withArea(c, az, c.dist))); }
+  });
+  const tier = x => (x.closes = x.residual <= res.closeTol) ? (x.match ? 0 : x.match === null ? 1 : 2) : 3;
+  const rank = (a, b) => (tier(a) - tier(b)) || (a.residual - b.residual);
+  res.typos.sort(rank);
+  // Keep the best few, one per call and field
+  const seen = new Set();
+  res.typos = res.typos.filter(t => { const k = t.n + t.field + t.to; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
+  res.fits.sort(rank);
+  res.fits = res.fits.filter(f => !res.typos.some(t => t.n === f.n && t.field === f.field && Math.abs(t.residual - f.residual) < 0.02)).slice(0, 4);
+  return res;
+}
+function normAzD(a) { a %= 360; return a < 0 ? a + 360 : a; }
+
+if (typeof module !== 'undefined') module.exports = { parseDeed, deedGeometry, findTypos, areaIn, areaMatches, callVec };
+// ===== DEED ENGINE END =====
+
+const DEED_EXAMPLES = {
+  typo: `Commencing at the northwest corner of Section 12; thence S 0°12'00" E 1,320.00 feet along the west line of said Section 12; thence N 87°14'20" E 40.00 feet to an iron pin on the east right-of-way line of Mill Road, the Point of Beginning; thence N 87°14'20" E 412.50 feet to an iron pin; thence S 1°48'40" E 310.00 feet to an iron pin; thence S 87°14'20" W 212.50 feet; thence N 1°48'40" W 105.00 feet; thence S 87°14'20" W 200.00 feet to the east right-of-way line of Mill Road; thence N 1°48'40" W 160.00 feet along said right-of-way line to the Point of Beginning, containing 2.25 acres, more or less.`,
+  swap: `Beginning at an iron pin on the east right-of-way line of Mill Road; thence N 87°14'20" E 412.50 feet to an iron pin; thence S 1°48'40" E 310.00 feet to an iron pin; thence S 87°14'20" W 212.50 feet; thence N 1°48'40" E 150.00 feet; thence S 87°14'20" W 200.00 feet to the east right-of-way line of Mill Road; thence N 1°48'40" W 160.00 feet along said right-of-way line to the point of beginning, containing 2.25 acres, more or less.`,
+  old: `Beginning at a stone pile on the south side of the Mill Road; thence N 45 E 12 chains 50 links to a white oak; thence S 47 1/2 E 9 chains to a stone; thence S 44 W 12.62 chains to a stake in the old fence; thence N 46¾ W 9.17 chains to the beginning, containing 11.4 acres, more or less.`,
+  curve: `Beginning at the southwest corner of Lot 7; thence N 00°15'00" W 130.00 feet; thence N 89°45'00" E 95.00 feet; thence S 00°15'00" E 80.00 feet to a point of curvature; thence along a curve to the right having a radius of 50.00 feet, a central angle of 90°00'00", an arc length of 78.54 feet, and a chord bearing and distance of S 44°45'00" W 70.71 feet; thence S 89°45'00" W 45.00 feet to the point of beginning, containing 11,813 square feet, more or less.`
+};
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const box = $('deed');
+  let tieOverride = {}, undo = [], last = null, pinned = null, lastText = '', timer = null;
+
+  const uf = () => $('units').value === 'm' ? 0.3048 : 1;
+  const ul = () => $('units').value === 'm' ? 'm' : 'ft';
+  const len = v => fmtLen(v * uf(), Number($('dp').value));
+  const areaTxt = sqft => $('units').value === 'm'
+    ? fmtLen(sqft * 0.09290304, 0) + ' m² · ' + fmtLen(sqft * 0.09290304 / 10000, 4) + ' ha'
+    : fmtLen(sqft, 0) + ' sq ft · ' + fmtLen(sqft / 43560, 4) + ' ac';
+  const deedAreaTxt = da => da ? fmtLen(da.value, da.decimals) + ' ' + ({ ac: 'ac', sqft: 'sq ft', ha: 'ha', m2: 'm²' })[da.unit] : '';
+  const areaShort = (sqft, da) => {
+    const unit = da ? da.unit : ($('units').value === 'm' ? 'ha' : 'ac');
+    return fmtLen(areaIn(sqft, unit), unit === 'sqft' || unit === 'm2' ? 0 : 4) + ' ' + ({ ac: 'ac', sqft: 'sq ft', ha: 'ha', m2: 'm²' })[unit];
+  };
+  const prec = p => isFinite(p) ? '1:' + Math.round(p).toLocaleString('en-US') : '1:∞';
+
+  // ----- Plot -----
+  function segPath(F, a, b, c, scale) {
+    const A = F(a), B = F(b);
+    if (c.curve && c.curve.dir) {
+      const r = c.curve.R * scale;
+      return 'M' + A[0].toFixed(1) + ' ' + A[1].toFixed(1) + ' A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 ' + (c.curve.delta > 180 ? 1 : 0) + ' ' + (c.curve.dir === 'R' ? 1 : 0) + ' ' + B[0].toFixed(1) + ' ' + B[1].toFixed(1);
+    }
+    return 'M' + A[0].toFixed(1) + ' ' + A[1].toFixed(1) + ' L' + B[0].toFixed(1) + ' ' + B[1].toFixed(1);
+  }
+  function midOf(a, b, c) {
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (!c.curve || !c.curve.dir) return m;
+    const M = c.curve.R * (1 - Math.cos(c.curve.delta * RAD / 2)), off = c.az + (c.curve.dir === 'R' ? -90 : 90);
+    return [m[0] + M * Math.cos(off * RAD), m[1] + M * Math.sin(off * RAD)];
+  }
+  function draw(ghost) {
+    const svg = $('plot'), W = 520, H = 400;
+    if (!last || last.G.body.length === 0) {
+      svg.innerHTML = '<text x="260" y="200" text-anchor="middle" style="fill:#a9bfb9">Paste a description to see it plotted</text>';
+      $('plothint').textContent = ''; return;
+    }
+    const { P, G } = last;
+    // Fit the parcel itself. Long tie courses run off the edge instead of shrinking it.
+    let all = G.pts.slice();
+    let G2 = null;
+    if (ghost) {
+      const mod = P.calls.map(x => x === ghost.call ? Object.assign({}, x, { az: ghost.newAz, dist: ghost.newDist }) : x);
+      G2 = deedGeometry(mod); all = all.concat(G2.pts);
+    }
+    const F = fitter(all, W, H, 42);
+    const p0 = F([0, 0]), p1 = F([100, 0]);
+    const scale = Math.abs(p1[1] - p0[1]) / 100;
+    let s = '';
+    // North arrow
+    s += '<g transform="translate(494 26)"><path d="M0 -14 L6 6 L0 2 L-6 6 Z" fill="#ffc94a"/><text x="0" y="22" text-anchor="middle" style="fill:#ffc94a;font-size:11px">N</text></g>';
+    // Fill
+    const body = G.body;
+    if (body.length >= 3) {
+      let d = '';
+      body.forEach((c, i) => { const seg = segPath(F, G.pts[i], G.pts[i + 1], c, scale); d += i === 0 ? seg : seg.replace(/^M[^A-Z]*/, ''); });
+      s += '<path d="' + d + ' Z" fill="rgba(255,201,74,.07)" stroke="none"/>';
+    }
+    // Ties
+    const ties = P.calls.filter(c => c.tie && c.kind !== 'bad');
+    ties.forEach((c, i) => { s += '<path class="tie seg-anim" id="seg-' + P.calls.indexOf(c) + '" d="' + segPath(F, G.tiePts[i], G.tiePts[i + 1], c, scale) + '"/>'; });
+    if (ties.length) s += svgDot(F(G.tiePts[0]), 4, '#a9bfb9') + svgText(F(G.tiePts[0]), 'POC', 0, -9, 'style="fill:#a9bfb9;font-size:11px"');
+    // Ghost
+    if (G2) {
+      let d = '';
+      G2.body.forEach((c, i) => { d += segPath(F, G2.pts[i], G2.pts[i + 1], c, scale) + ' '; });
+      s += '<path class="ghost" d="' + d + '"/>';
+    }
+    // Boundary
+    body.forEach((c, i) => { s += '<path class="seg seg-anim" id="seg-' + P.calls.indexOf(c) + '" d="' + segPath(F, G.pts[i], G.pts[i + 1], c, scale) + '"/>'; });
+    // Gap
+    const end = G.pts[G.pts.length - 1], gapPx = G.errLen * scale;
+    if (G.errLen > 1e-6 && !(isFinite(G.precision) && G.precision >= 10000)) {
+      const A = F(end), B = F(G.pob);
+      s += '<g class="gap"><line x1="' + A[0].toFixed(1) + '" y1="' + A[1].toFixed(1) + '" x2="' + B[0].toFixed(1) + '" y2="' + B[1].toFixed(1) + '" stroke="#e8475c" stroke-width="2" stroke-dasharray="4 4"/>' +
+        svgDot(A, 5, '#e8475c') + svgText([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], 'gap ' + len(G.errLen) + ' ' + ul(), gapPx < 30 ? 14 : 10, 4, 'style="fill:#e8475c;font-weight:700"', 'start') + '</g>';
+    }
+    // Badges
+    body.forEach((c, i) => {
+      const m = F(midOf(G.pts[i], G.pts[i + 1], c)), k = P.calls.indexOf(c);
+      s += '<g class="badge" id="badge-' + k + '"><circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="10"/>' + svgText(m, String(k + 1), 0, 4) + '</g>';
+    });
+    s += svgDot(F(G.pob), 6, '#ff8a3d') + svgText(F(G.pob), 'POB', 0, -11, 'style="fill:#ff8a3d;font-weight:700"');
+    svg.innerHTML = s;
+    const poc = F(G.tiePts[0]), off = ties.length && (poc[0] < 0 || poc[0] > W || poc[1] < 0 || poc[1] > H);
+    $('plothint').textContent = G2 ? 'Green dashes: the deed with this fix' : off ? 'The tie courses run off the plot to the POC.' : '';
+  }
+  function walk() {
+    const segs = [...document.querySelectorAll('#plot .seg-anim')];
+    if (!segs.length) return;
+    const lens = segs.map(p => p.getTotalLength());
+    const total = lens.reduce((a, b) => a + b, 0) || 1, T = 2.4;
+    let t = 0;
+    const gap = document.querySelector('#plot .gap'), badges = [...document.querySelectorAll('#plot .badge')];
+    segs.forEach((p, i) => { p.style.transition = 'none'; p.style.strokeDasharray = lens[i] + ' ' + lens[i]; p.style.strokeDashoffset = lens[i]; });
+    badges.forEach(b => { b.style.transition = 'none'; b.style.opacity = 0; });
+    if (gap) { gap.style.transition = 'none'; gap.style.opacity = 0; }
+    segs[0].getBoundingClientRect();
+    segs.forEach((p, i) => {
+      const d = T * lens[i] / total;
+      p.style.transition = 'stroke-dashoffset ' + d.toFixed(2) + 's linear ' + t.toFixed(2) + 's';
+      p.style.strokeDashoffset = 0;
+      const b = document.getElementById('badge-' + p.id.slice(4));
+      if (b) { b.style.transition = 'opacity .25s ' + (t + d * .5).toFixed(2) + 's'; b.style.opacity = 1; }
+      t += d;
+    });
+    if (gap) { gap.style.transition = 'opacity .4s ' + t.toFixed(2) + 's'; gap.style.opacity = 1; }
+    setTimeout(() => segs.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; p.style.transition = ''; }), (t + .2) * 1000);
+  }
+  function highlight(k, on) {
+    ['seg-', 'badge-'].forEach(pre => { const el = document.getElementById(pre + k); if (el) el.classList.toggle('hl', on); });
+  }
+
+  // ----- Render -----
+  function calc() {
+    const T = box.value;
+    try { localStorage.setItem('jt-deed-text', T); } catch (e) {}
+    const opts = { unit: $('units').value, vara: Number($('vara').value), tieOverride };
+    const P = parseDeed(T, opts), G = deedGeometry(P.calls), F = findTypos(P.calls, G, P.deedArea);
+    last = { P, G, F };
+    pinned = null;
+    const sp = Number($('sp').value), bad = P.calls.filter(c => c.kind === 'bad');
+    showMsg('err', '');
+    const warns = [];
+    if (bad.length) warns.push('Skipped ' + bad.length + (bad.length === 1 ? ' course' : ' courses') + " that couldn't be read, so the closure isn't complete. See the table below.");
+    P.calls.forEach((c, i) => c.notes.forEach(n => warns.push('Course ' + (i + 1) + ': ' + n)));
+    showMsg('warn', warns.join(' '));
+    // Stats
+    if (G.body.length === 0) {
+      $('r-prec').textContent = '—'; $('verdict').textContent = ''; $('out').innerHTML = '';
+      $('finder').style.display = 'none'; $('callsBox').style.display = P.calls.length ? 'block' : 'none';
+      renderCalls(P, sp); draw(null); lastText = ''; return;
+    }
+    $('r-prec').textContent = G.errLen < 1e-6 ? 'Perfect' : prec(G.precision);
+    const v = $('verdict');
+    if (G.body.length < 3) { v.className = 'verdict meh'; v.textContent = 'Needs at least three courses to close.'; }
+    else if (G.precision >= 10000) { v.className = 'verdict good'; v.textContent = 'Closes.'; }
+    else if (G.precision >= 1000) { v.className = 'verdict meh'; v.textContent = 'Fine for an old survey, loose for a modern one.'; }
+    else if (G.precision >= 200) { v.className = 'verdict meh'; v.textContent = 'Typical of a compass-and-chain survey. Too loose for a modern one.'; }
+    else { v.className = 'verdict bad'; v.textContent = "Doesn't close. Something in the description is off."; }
+    const errAz = normAz(Math.atan2(G.err[1], G.err[0]) / RAD);
+    const rows = [
+      ['Error of closure', len(G.errLen) + ' ' + ul()],
+      ['Direction of error', G.errLen * uf() >= 0.5 * Math.pow(10, -Number($('dp').value)) ? bearingFromAz(errAz, sp) : '—'],
+      ['Error in northing', (G.err[0] >= 0 ? '+' : '−') + len(Math.abs(G.err[0]))],
+      ['Error in easting', (G.err[1] >= 0 ? '+' : '−') + len(Math.abs(G.err[1]))],
+      ['Total length', len(G.perim) + ' ' + ul()],
+      ['Courses', G.body.length + (P.calls.some(c => c.tie) ? ' + ' + P.calls.filter(c => c.tie).length + ' tie' : '')],
+      null,
+      [G.errLen > 0.01 ? 'Area as written' : 'Area', areaTxt(G.area)]
+    ];
+    if (P.deedArea) {
+      const m = areaMatches(G.area, P.deedArea);
+      rows.push(['Deed says', deedAreaTxt(P.deedArea) + (m ? ' ✓' : ' ✗')]);
+    }
+    $('out').innerHTML = tableRows(rows);
+    renderFinder(P, G, F, sp);
+    renderCalls(P, sp);
+    draw(null);
+    // Copy text
+    const coords = [];
+    let i = 0;
+    G.pts.forEach((p, k) => { coords.push((k === 0 ? 'POB' : (k === G.pts.length - 1 ? 'End' : String(++i))) + '\t' + fmtNE(5000 + p[0] * uf(), 3) + '\t' + fmtNE(5000 + p[1] * uf(), 3)); });
+    lastText = 'Closure: ' + $('r-prec').textContent + '\n' + rowsText(rows) + '\n\nCourses\n' +
+      P.calls.map((c, k) => (k + 1) + '\t' + (c.kind === 'bad' ? 'skipped: ' + c.why : (c.tie ? 'tie\t' : '') + bearingFromAz(c.az, sp) + '\t' + len(c.dist) + ' ' + ul() + (c.curve ? ' (chord)' : ''))).join('\n') +
+      '\n\nCoordinates (POB at N 5000, E 5000)\n' + coords.join('\n');
+  }
+
+  function renderFinder(P, G, F, sp) {
+    const box = $('finder'), cands = $('cands'), more = $('fmore'), lead = $('flead');
+    cands.innerHTML = ''; more.innerHTML = '';
+    if (G.body.length < 3) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    if (F.fine) { lead.innerHTML = 'Closes to <b>' + (G.errLen < 1e-6 ? 'perfect' : prec(G.precision)) + '</b>. No sign of a typo.'; return; }
+    const closers = F.typos.filter(t => t.closes);
+    // Show every fix that closes it plus one runner-up, or the best three when none close it
+    const shown = closers.length ? F.typos.slice(0, closers.length + 1) : F.typos.slice(0, 3);
+    lead.innerHTML = 'The deed misses by <b>' + len(G.errLen) + ' ' + ul() + '</b>. ' + (closers.length
+      ? (closers.length === 1 ? 'One fix closes it:' : closers.length + ' fixes close it. The best one is first:')
+      : F.typos.length ? 'No single typo closes it completely. These get closest:' : 'No single typo explains it.' +
+        (G.precision >= 200 ? ' A miss of 1:' + Math.round(G.precision).toLocaleString('en-US') + ' is normal for an old compass-and-chain survey.' : ''));
+    const descr = t => 'Course ' + t.n + ' ' + (t.field === 'dist' ? 'distance' : (t.call.curve ? 'chord bearing' : 'bearing'));
+    shown.forEach((t, i) => {
+      const el = document.createElement('div');
+      el.className = 'cand' + (i === 0 && t.closes ? ' best' : '');
+      const after = t.closes ? '<span class="chip closes">Closes it</span>' : '<span class="chip near">Leaves ' + len(t.residual) + ' ' + ul() + '</span>';
+      const areaBit = 'Area ' + areaShort(t.area, P.deedArea) + (t.match ? ' <span class="ok">✓ matches the deed</span>' : '');
+      el.innerHTML = '<div class="ctop"><b>' + descr(t) + '</b><span class="chip">' + t.label + '</span>' + after + '</div>' +
+        '<div class="cfix"><s>' + svgEsc(t.from) + '</s> → <b>' + svgEsc(t.to) + '</b></div>' +
+        '<div class="cmeta">Closure ' + (t.residual < 1e-6 ? 'perfect' : prec(t.precision)) + ' · ' + areaBit + '</div>' +
+        '<button type="button">Apply fix</button>';
+      hookPreview(el, t);
+      el.querySelector('button').onclick = e => { e.stopPropagation(); apply(t); };
+      cands.appendChild(el);
+    });
+    const parts = [];
+    if (F.fits.length) {
+      parts.push('<details' + (F.typos.length ? '' : ' open') + '><summary>Other single changes that would close it</summary><ul>' + F.fits.map((f, i) =>
+        '<li data-f="' + i + '">Course ' + f.n + ' ' + (f.field === 'dist' ? 'distance would need to be <b>' + len(f.newDist) + '</b> instead of ' + len(f.call.dist)
+          : 'bearing would need to be <b>' + bearingFromAz(f.newAz, sp) + '</b> instead of ' + bearingFromAz(f.call.az, sp)) +
+        ' (area ' + areaShort(f.area, P.deedArea) + (f.match ? ', matches the deed' : '') + ')</li>').join('') + '</ul></details>');
+    }
+    if (F.missing) parts.push('<p class="missing">If a course was left out, it would run <b>' + bearingFromAz(F.missing.az, sp) + ' ' + len(F.missing.dist) + ' ' + ul() + '</b>.</p>');
+    more.innerHTML = parts.join('');
+    more.querySelectorAll('li[data-f]').forEach(li => hookPreview(li, F.fits[Number(li.dataset.f)]));
+  }
+  function hookPreview(el, t) {
+    const k = last.P.calls.indexOf(t.call);
+    el.addEventListener('mouseenter', () => { draw(t); highlight(k, true); });
+    el.addEventListener('mouseleave', () => { draw(pinned); highlight(k, false); if (pinned) highlight(last.P.calls.indexOf(pinned.call), true); });
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.cand.on').forEach(x => x !== el && x.classList.remove('on'));
+      pinned = pinned === t ? null : t; el.classList.toggle('on', !!pinned); draw(pinned); if (pinned) highlight(k, true);
+    });
+  }
+  function apply(t) {
+    const T = box.value;
+    undo.push(T);
+    box.value = T.slice(0, t.start) + t.to + T.slice(t.end);
+    $('undo').disabled = false;
+    const f = $('flash');
+    f.textContent = 'Changed course ' + t.n + ' ' + (t.field === 'dist' ? 'distance' : 'bearing') + ' from ' + t.from + ' to ' + t.to + ' in the description. Undo puts it back.';
+    f.style.display = 'block';
+    calc(); walk();
+  }
+
+  function renderCalls(P, sp) {
+    const tb = $('calls');
+    if (!P.calls.length) { $('callsBox').style.display = 'none'; return; }
+    $('callsBox').style.display = 'block';
+    let h = '<tr><th>#</th><th>Type</th><th>Bearing</th><th>Distance</th><th>Notes</th><th style="text-align:left">From the description</th></tr>';
+    P.calls.forEach((c, k) => {
+      const kind = c.kind === 'bad' ? 'Skipped' : c.tie ? 'Tie' : c.curve ? 'Curve' : 'Line';
+      let note = c.kind === 'bad' ? c.why : c.notes.join(' ');
+      if (c.curve) note = 'R ' + len(c.curve.R) + ', Δ ' + dms(c.curve.delta, sp) + ', arc ' + len(c.curve.L) + (c.curve.dir ? ' ' + (c.curve.dir === 'R' ? 'right' : 'left') : '') + '. Chord shown. ' + note;
+      if (c.distTok && c.distTok.unit && !/^(feet|foot|ft\.?|')$/i.test(c.distTok.unit) && !($('units').value === 'm' && /^m/i.test(c.distTok.unit)))
+        note = c.distTok.num + ' ' + c.distTok.unit + (c.distTok.extra ? ' ' + c.distTok.extra : '') + ' converted. ' + note;
+      const snip = c.snippet.length > 140 ? c.snippet.slice(0, 137) + '…' : c.snippet;
+      h += '<tr class="call' + (c.kind === 'bad' ? ' bad' : '') + '" data-k="' + k + '"><td>' + (k + 1) + '</td><td>' +
+        (c.kind === 'bad' ? kind : '<button type="button" class="kind' + (c.tie ? ' tie' : '') + '" data-key="' + c.key + '" title="Switch between tie and boundary">' + kind + '</button>') + '</td><td>' +
+        (c.kind === 'bad' ? '—' : (c.cardinal ? 'Due ' + c.cardinal.toLowerCase() : bearingFromAz(c.az, sp))) + '</td><td>' + (c.kind === 'bad' ? '—' : len(c.dist)) + '</td><td class="note">' + svgEsc(note.trim()) +
+        '</td><td class="src" title="' + svgEsc(c.snippet).replace(/"/g, '&quot;') + '">' + svgEsc(snip) + '</td></tr>';
+    });
+    tb.innerHTML = h;
+    tb.querySelectorAll('tr.call').forEach(tr => {
+      tr.addEventListener('mouseenter', () => highlight(tr.dataset.k, true));
+      tr.addEventListener('mouseleave', () => highlight(tr.dataset.k, false));
+    });
+    tb.querySelectorAll('button.kind').forEach(b => b.onclick = () => {
+      const c = P.calls.find(x => String(x.key) === b.dataset.key);
+      tieOverride[c.key] = !c.tie; calc();
+    });
+  }
+
+  function load(text, animate) {
+    box.value = text; tieOverride = {}; undo = []; $('undo').disabled = true; $('flash').style.display = 'none';
+    calc(); if (animate) walk();
+  }
+  box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { tieOverride = {}; $('flash').style.display = 'none'; calc(); }, 180); });
+  ['units', 'vara', 'dp', 'sp'].forEach(id => $(id).addEventListener('input', calc));
+  document.querySelectorAll('.examples button').forEach(b => b.onclick = () => load(DEED_EXAMPLES[b.dataset.ex], true));
+  $('walk').onclick = walk;
+  $('undo').onclick = () => { if (!undo.length) return; box.value = undo.pop(); $('undo').disabled = !undo.length; $('flash').style.display = 'none'; calc(); walk(); };
+  $('clear').onclick = () => { load('', false); box.focus(); };
+  setupCopy(() => lastText);
+  let saved = null;
+  try { saved = localStorage.getItem('jt-deed-text'); } catch (e) {}
+  load(saved && saved.trim() ? saved : DEED_EXAMPLES.typo, true);
+}
+
+if (typeof document !== 'undefined') document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
