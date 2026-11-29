@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Norths: Declination &amp; Grid Convergence | Jolly Tiki</title>
+<meta name="description" content="See true, grid and magnetic north for any spot: magnetic declination from WMM2025, State Plane or UTM grid convergence, a live phone compass and a bearing converter.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.5;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 900px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.6rem);
+       text-shadow: 0 3px 0 var(--wood-dark); margin: 1rem 0 .3rem; }
+  .lede { color: var(--muted); margin-bottom: 1.5rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+  .panel h2 { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .6rem; font-weight: 700; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .2rem; }
+  label b { color: var(--sand); font-family: "JetBrains Mono", monospace; }
+  input, select { width: 100%; padding: .6rem .7rem; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--deep); color: var(--sand); font-family: "JetBrains Mono", monospace; font-size: 1rem; }
+  input:focus, select:focus { outline: 2px solid var(--torch); outline-offset: 1px; }
+  input.given { border-color: var(--flame); }
+  input.bad { border-color: var(--hibiscus); }
+  button { cursor: pointer; padding: .55rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: transparent;
+    color: var(--sand); font-family: inherit; font-weight: 600; }
+  button:hover { border-color: var(--torch); color: var(--flame); }
+  .fields { display: grid; gap: .7rem 1rem; margin-bottom: 1rem; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); margin-bottom: .9rem; }
+  .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .copied { color: var(--leaf); font-weight: 600; align-self: center; opacity: 0; transition: opacity .2s; }
+  .err { color: var(--hibiscus); font-weight: 600; margin-top: .8rem; display: none; }
+  .warn { color: var(--torch); font-weight: 600; margin-top: .6rem; display: none; }
+  .info { color: var(--muted); margin-top: .8rem; }
+  .results { margin-top: 1.25rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; }
+  .big { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+  .big .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .3rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td { padding: .4rem .2rem; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--muted); }
+  td:first-child b { color: var(--sand); font-family: "JetBrains Mono", monospace; margin-right: .35rem; }
+  td:last-child { text-align: right; font-family: "JetBrains Mono", monospace; cursor: pointer; white-space: nowrap; }
+  td:last-child:hover { color: var(--flame); }
+  td .tag { font-family: "Karla", sans-serif; font-size: .7rem; color: var(--flame); border: 1px solid var(--flame); border-radius: 999px; padding: 0 .4rem; margin-right: .4rem; vertical-align: 1px; }
+  tr.sep td { border-bottom: 1px dashed var(--line); padding: .15rem; }
+  svg.diag { width: 100%; height: auto; display: block; }
+  svg.diag text { font-family: "JetBrains Mono", monospace; font-size: 13px; fill: var(--sand); }
+  .how { margin-top: 2rem; color: var(--muted); }
+  .how h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.15rem; margin-bottom: .5rem; }
+  .how p { margin-bottom: .6rem; }
+  .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .how a { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tabs button[aria-pressed="true"] { background: var(--flame); color: var(--deep); border-color: var(--flame); }
+  .fields.loc { grid-template-columns: 1fr 1fr 1fr; align-items: end; }
+  .fields.grid2 { grid-template-columns: 2fr 1fr; }
+  .locbtn { width: 100%; padding: .6rem; }
+  .locstat { color: var(--muted); font-size: .85rem; margin: -.4rem 0 .9rem; min-height: 1.2em; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: 1.25rem; }
+  .tile { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; cursor: pointer; }
+  .tile .k { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  .tile .v { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: clamp(1.35rem, 3.6vw, 1.9rem); margin: .15rem 0; }
+  .tile .s { font-size: .85rem; color: var(--muted); }
+  .tile.t-mag .v { color: #e8475c; } .tile.t-grid .v { color: #7fd1b9; } .tile.t-gm .v { color: var(--flame); }
+  .stage { margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  svg.dia { width: 100%; height: auto; display: block; }
+  svg.dia text { font-family: "JetBrains Mono", monospace; font-size: 13px; fill: var(--sand); }
+  .live { margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center; }
+  .live h2, .conv h2 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: 1.15rem; margin-bottom: .3rem; letter-spacing: .02em; }
+  .live p { color: var(--muted); margin-bottom: .8rem; }
+  .facing { font-family: "JetBrains Mono", monospace; display: grid; grid-template-columns: auto 1fr; gap: .25rem .9rem; margin-bottom: .8rem; }
+  .facing span:nth-child(odd) { color: var(--muted); font-family: "Karla", sans-serif; }
+  .facing b { font-size: 1.15rem; }
+  .facing .fm { color: #e8475c; } .facing .ft { color: var(--flame); } .facing .fg { color: #7fd1b9; }
+  .rosewrap { max-width: 360px; margin: 0 auto; width: 100%; }
+  svg.rose { width: 100%; height: auto; display: block; touch-action: manipulation; }
+  svg.rose text { font-family: "JetBrains Mono", monospace; fill: var(--sand); }
+  .needle { transition: transform .12s linear; transform-origin: 0 0; }
+  .conv { margin-top: 1rem; }
+  .conv .fields { grid-template-columns: 2fr 1fr; }
+  .muted { color: var(--muted); }
+  #out td:last-child { white-space: normal; overflow-wrap: anywhere; }
+  @media (max-width: 760px) { .fields.loc { grid-template-columns: 1fr 1fr; } .fields.loc .locb { grid-column: 1 / -1; } .tiles { grid-template-columns: 1fr; } .stage, .live, .opts { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .fields.grid2, .conv .fields { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/">← All tools</a>
+  </header>
+
+  <h1>Three Norths</h1>
+  <p class="lede">See where true, grid and magnetic north point from where you're standing, and how far apart they are. On a phone, it turns into a live compass that reads your heading against all three.</p>
+
+  <div class="panel">
+    <h2>Where</h2>
+    <div class="fields loc">
+      <div><label for="lat">Latitude</label><input id="lat" spellcheck="false" autocomplete="off" placeholder="39.7392"></div>
+      <div><label for="lon">Longitude</label><input id="lon" spellcheck="false" autocomplete="off" placeholder="-104.9903"></div>
+      <div class="locb"><button id="locate" type="button" class="locbtn">📍 Use my location</button></div>
+    </div>
+    <div class="locstat" id="locstat"></div>
+    <h2>Grid</h2>
+    <div class="tabs" role="group" aria-label="Grid system">
+      <button type="button" data-s="spcs" aria-pressed="true">State Plane (NAD83)</button>
+      <button type="button" data-s="utm" aria-pressed="false">UTM (zone picked for you)</button>
+    </div>
+    <div class="fields grid2" id="spcsFields">
+      <div><label for="zone">Zone</label><select id="zone"></select></div>
+      <div>
+        <label for="unit">Units</label>
+        <select id="unit"><option value="usft">US survey feet</option><option value="ift">International feet</option><option value="m">Meters</option></select>
+      </div>
+    </div>
+    <div class="opts">
+      <div><label for="date">Date (for magnetic north)</label><input id="date" type="date"></div>
+      <div><label for="sp">Show seconds on convergence</label><select id="sp"><option value="1" selected>Yes</option><option value="0">Minutes only</option></select></div>
+      <div></div>
+    </div>
+    <div class="actions">
+      <button id="copy" type="button">Copy all</button>
+      <span class="copied" id="copied">Copied!</span>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile t-mag" data-copy="r-decl"><div class="k">Magnetic declination</div><div class="v" id="r-decl">—</div><div class="s" id="r-decl-s"></div></div>
+    <div class="tile t-grid" data-copy="r-conv"><div class="k">Grid convergence</div><div class="v" id="r-conv">—</div><div class="s" id="r-conv-s"></div></div>
+    <div class="tile t-gm" data-copy="r-gm"><div class="k">Grid to magnetic</div><div class="v" id="r-gm">—</div><div class="s" id="r-gm-s"></div></div>
+  </div>
+
+  <div class="stage">
+    <div class="big"><svg class="dia" id="dia" viewBox="0 0 360 340" role="img" aria-label="Diagram of true, grid and magnetic north"></svg></div>
+    <div class="big"><table id="out"></table></div>
+  </div>
+
+  <div class="big live" id="live">
+    <div>
+      <h2>Live compass</h2>
+      <p id="livemsg">On a phone or tablet, point the top of the device the way you're facing.</p>
+      <div class="facing" id="facing" style="display:none">
+        <span>True</span><b class="ft" id="h-true">—</b>
+        <span>Grid</span><b class="fg" id="h-grid">—</b>
+        <span>Magnetic</span><b class="fm" id="h-mag">—</b>
+      </div>
+      <div class="actions"><button id="startc" type="button">▶ Start compass</button></div>
+    </div>
+    <div class="rosewrap"><svg class="rose" id="rose" viewBox="-170 -170 340 340" role="img" aria-label="Compass rose with true, grid and magnetic north"></svg></div>
+  </div>
+
+  <div class="big conv">
+    <h2>Convert a bearing</h2>
+    <div class="fields">
+      <div><label for="cb">Bearing or azimuth</label><input id="cb" spellcheck="false" autocomplete="off" placeholder="N 45-30-00 E" value="N 45-00-00 E"></div>
+      <div><label for="cfrom">It's measured from</label><select id="cfrom"><option value="mag" selected>Magnetic north</option><option value="true">True north</option><option value="grid">Grid north</option></select></div>
+    </div>
+    <table id="cout"></table>
+  </div>
+
+  <div class="how">
+    <h2>How it works</h2>
+    <p><b>True north</b> points along the meridian to the North Pole. <b>Grid north</b> points up the State Plane or UTM grid. It matches true north only on the zone's central meridian. The angle between them is the <b>convergence</b>, computed from the zone's projection exactly as the <a href="coords.html">State Plane &amp; UTM converter</a> does. <b>Magnetic north</b> is where a compass needle points. The angle between it and true north is the <b>declination</b>. It changes from place to place and from year to year.</p>
+    <p>Declination comes from the <b>World Magnetic Model WMM2025</b>, published by NOAA's National Centers for Environmental Information and the British Geological Survey, at ground level on the date you pick. It's valid from 2025 through 2029. The model gives the main field only. Local iron, power lines, vehicles and rebar can pull a compass several degrees off, so treat any compass reading as approximate. For the declination when an old deed was written, use NOAA's historical declination calculator.</p>
+    <p>To turn a bearing from one north to another: <code>true = magnetic + declination</code>, and <code>grid = true − convergence</code>, with east declination and grid north east of true north both counted positive. The <b>grid to magnetic</b> angle combines the two. The field note <a href="notes/grid-to-ground.html">Grid to ground, step by step</a> covers convergence in more detail.</p>
+    <p>The <b>live compass</b> uses your device's compass sensor, which reports a magnetic heading. Phone compasses are good to a few degrees at best, and less near metal or a phone case with a magnet. Wave the phone in a figure eight to recalibrate it. On iPhone, you'll be asked to allow motion and orientation access. Your location and heading stay in your browser. Nothing is sent anywhere.</p>
+  </div>
+
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Not for navigation or survey work where accuracy matters.</footer>
+</div>
+
+<script src="js/spcs-zones.js"></script>
+<script>
+// ===== MATH START =====
+function toNum(s) {
+  if (typeof s === 'number') return s;
+  const t = String(s).replace(/,/g, '').trim();
+  if (t === '' || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return NaN;
+  return parseFloat(t);
+}
+// Decimal degrees -> D°MM'SS" with carry-safe rounding
+function dms(deg, secDp) {
+  secDp = secDp || 0;
+  const f = Math.pow(10, secDp);
+  let totalSec = Math.round(deg * 3600 * f) / f;
+  let d = Math.floor(totalSec / 3600 + 1e-12);
+  let rem = totalSec - d * 3600;
+  let m = Math.floor(rem / 60 + 1e-12);
+  let s = rem - m * 60;
+  if (s < 0) s = 0;
+  const sStr = s.toFixed(secDp);
+  const sPad = secDp ? sStr.padStart(3 + secDp, '0') : sStr.padStart(2, '0');
+  return d + '°' + String(m).padStart(2, '0') + "'" + sPad + '"';
+}
+function normAz(a) { a = a % 360; if (a < 0) a += 360; return a; }
+// Round an azimuth to display precision (in seconds) and keep it in [0, 360)
+function roundAz(az, secDp) {
+  const f = Math.pow(10, secDp || 0);
+  return normAz(Math.round(az * 3600 * f) / (3600 * f));
+}
+function azDms(az, secDp) { return dms(roundAz(az, secDp), secDp); }
+function bearingFromAz(az, secDp) {
+  // Round first, so 89°59'59.9" displays as N 90°00'00" E instead of landing in the wrong quadrant
+  az = roundAz(az, secDp);
+  let ns, ew, ang;
+  if (az <= 90)       { ns = 'N'; ew = 'E'; ang = az; }
+  else if (az <= 180) { ns = 'S'; ew = 'E'; ang = 180 - az; }
+  else if (az <= 270) { ns = 'S'; ew = 'W'; ang = az - 180; }
+  else                { ns = 'N'; ew = 'W'; ang = 360 - az; }
+  return ns + ' ' + dms(ang, secDp) + ' ' + ew;
+}
+// Signed DMS (dms() handles non-negative values only)
+function sdms(deg, secDp) { return (deg < 0 ? '−' : '') + dms(Math.abs(deg), secDp); }
+// DD.MMSS calculator format, e.g. 45°30'15" -> 45.3015
+function packed(deg, secDp) {
+  secDp = secDp || 0;
+  const f = Math.pow(10, secDp);
+  const neg = deg < 0;
+  const tot = Math.round(Math.abs(deg) * 3600 * f);   // integer units of 1/f seconds
+  const d = Math.floor(tot / (3600 * f));
+  const m = Math.floor((tot - d * 3600 * f) / (60 * f));
+  const sUnits = tot - d * 3600 * f - m * 60 * f;
+  const sWhole = Math.floor(sUnits / f), sFrac = sUnits - sWhole * f;
+  let out = d + '.' + String(m).padStart(2, '0') + String(sWhole).padStart(2, '0');
+  if (secDp) out += String(sFrac).padStart(secDp, '0');
+  return (neg ? '−' : '') + out;
+}
+// Parse DD.MMSS string -> decimal degrees. Returns {deg, warn} or null
+function parsePacked(t) {
+  const m = /^([-+]?)(\d*)(?:\.(\d*))?$/.exec(t);
+  if (!m || (m[2] === '' && !m[3])) return null;
+  const frac = (m[3] || '').padEnd(4, '0');
+  const d = Number(m[2] || 0), mm = Number(frac.slice(0, 2));
+  const ss = Number(frac.slice(2, 4) + '.' + (frac.slice(4) || '0'));
+  const warn = (mm >= 60 || ss >= 60) ? 'Minutes and seconds should be under 60 in DD.MMSS format. Did you mean decimal degrees?' : '';
+  const v = d + mm / 60 + ss / 3600;
+  return { deg: m[1] === '-' ? -v : v, warn };
+}
+// Parse DMS with any separators. Returns {deg, warn} or null
+function parseDms(t) {
+  let sign = 1;
+  t = t.trim();
+  if (/^[-−]/.test(t)) { sign = -1; t = t.slice(1).trim(); }
+  else if (t[0] === '+') t = t.slice(1).trim();
+  const parts = t.split(/\s*(?:°|º|˚|d|deg|'|’|′|m|min|"|”|″|''|s|sec|:|-|\s)+\s*/i).filter(p => p !== '');
+  if (parts.length < 1 || parts.length > 3) return null;
+  if (!parts.every(p => /^(\d+\.?\d*|\.\d+)$/.test(p))) return null;
+  const [d, m = 0, s = 0] = parts.map(Number);
+  let warn = '';
+  if (m >= 60 || s >= 60) warn = 'Minutes and seconds are normally under 60. Check the value you typed.';
+  if (parts.length > 1 && !Number.isInteger(d)) warn = 'Degrees has decimals and minutes too. Check the value you typed.';
+  return { deg: sign * (d + m / 60 + s / 3600), warn };
+}
+// Main parser. mode: how to read a plain number (dd | dms | rad | gon)
+function parseAngle(input, mode) {
+  let t = String(input).trim().replace(/,/g, '');
+  if (t === '') return { empty: true };
+  let bearing = null;
+  const b = /^([NS])\s*(.+?)\s*([EW])$/i.exec(t);
+  if (b) { bearing = { ns: b[1].toUpperCase(), ew: b[3].toUpperCase() }; t = b[2]; }
+  let r, kind;
+  if (/^[-+−]?(\d+\.?\d*|\.\d+)$/.test(t)) {
+    const n = Number(t.replace('−', '-'));
+    if (mode === 'dms') { r = parsePacked(t.replace('−', '-')); kind = 'DD.MMSS'; }
+    else if (mode === 'rad') { r = { deg: n * 180 / Math.PI, warn: '' }; kind = 'radians'; }
+    else if (mode === 'gon') { r = { deg: n * 0.9, warn: '' }; kind = 'gons'; }
+    else { r = { deg: n, warn: '' }; kind = 'decimal degrees'; }
+  } else {
+    r = parseDms(t); kind = 'degrees-minutes-seconds';
+  }
+  if (!r || !isFinite(r.deg)) return { error: "Couldn't read that. Try 45°30'15\", 45 30 15, 45.5 or N 45-30-15 E." };
+  if (bearing) {
+    if (r.deg < 0 || r.deg > 90) return { error: 'A bearing angle has to be between 0° and 90°.' };
+    const a = r.deg;
+    const az = bearing.ns === 'N' ? (bearing.ew === 'E' ? a : 360 - a) : (bearing.ew === 'E' ? 180 - a : 180 + a);
+    return { deg: a, az: normAz(az), kind: 'bearing in ' + kind, warn: r.warn };
+  }
+  return { deg: r.deg, kind, warn: r.warn };
+}
+// deg: the angle to show in DMS/decimal. azIn: direction for bearings (defaults to deg read as an azimuth)
+function convert(deg, secDp, azIn) {
+  const az = roundAz(azIn === undefined ? deg : azIn, secDp);
+  const baz = normAz(az + 180);
+  const dmin = Math.abs(deg) * 60, dd = Math.floor(Math.abs(deg) + 1e-12);
+  return {
+    dms: sdms(deg, secDp),
+    dd: (deg < 0 ? '−' : '') + Math.abs(deg).toFixed(8).replace(/0+$/, '').replace(/\.$/, '') + '°',
+    pk: packed(deg, secDp),
+    az: dms(az, secDp),
+    brg: bearingFromAz(az, secDp),
+    baz: dms(baz, secDp),
+    bb: bearingFromAz(baz, secDp),
+    rad: (deg * Math.PI / 180).toFixed(10),
+    gon: (deg / 0.9).toFixed(6) + ' gon',
+    dm: (deg < 0 ? '−' : '') + dd + '°' + (dmin - dd * 60).toFixed(4).padStart(7, '0') + "'",
+    azDeg: az
+  };
+}
+// ===== MATH END =====
+// ===== SHARED HELPERS =====
+const RAD = Math.PI / 180;
+function fmtLen(v, dp) {
+  return isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : '—';
+}
+function fmtNE(v, dp) { return isFinite(v) ? v.toFixed(dp) : '—'; }
+// Read a direction: a quadrant bearing, or a plain angle taken as an azimuth from north
+function readDir(text, mode) {
+  const p = parseAngle(text, mode);
+  if (p.empty || p.error) return p;
+  return { az: p.az !== undefined ? p.az : normAz(p.deg), warn: p.warn, bearing: p.az !== undefined };
+}
+// undefined = blank, NaN = not a number
+function readNum(text) {
+  const t = String(text).trim();
+  return t === '' ? undefined : toNum(t);
+}
+// Inverse between two N/E points
+function inverse(n1, e1, n2, e2) {
+  const dn = n2 - n1, de = e2 - e1;
+  return { dist: Math.hypot(dn, de), az: normAz(Math.atan2(de, dn) / RAD) };
+}
+// "12+34.56" or "1234.56" -> 1234.56
+function parseStation(t) {
+  t = String(t).replace(/,/g, '').trim();
+  if (t === '') return undefined;
+  const m = /^([-+]?)(\d+)\s*\+\s*(\d+(?:\.\d*)?)$/.exec(t);
+  if (m) { const v = Number(m[2]) * 100 + Number(m[3]); return m[1] === '-' ? -v : v; }
+  const n = toNum(t);
+  return isFinite(n) ? n : NaN;
+}
+function fmtStation(v, dp) {
+  const neg = v < 0, f = Math.pow(10, dp);
+  const u = Math.round(Math.abs(v) * f);
+  const hund = Math.floor(u / (100 * f)), rest = (u - hund * 100 * f) / f;
+  return (neg ? '−' : '') + hund + '+' + rest.toFixed(dp).padStart(3 + dp, '0');
+}
+// Fit N/E points into a W×H box, north up, equal scale. Returns p => [x, y]
+function fitter(pts, W, H, pad) {
+  const ns = pts.map(p => p[0]), es = pts.map(p => p[1]);
+  const n0 = Math.min(...ns), n1 = Math.max(...ns), e0 = Math.min(...es), e1 = Math.max(...es);
+  const s = Math.min((W - 2 * pad) / ((e1 - e0) || 1), (H - 2 * pad) / ((n1 - n0) || 1));
+  const cx = (e0 + e1) / 2, cy = (n0 + n1) / 2;
+  return p => [W / 2 + (p[1] - cx) * s, H / 2 - (p[0] - cy) * s];
+}
+const svgEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function svgLine(a, b, st) { return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" ' + st + '/>'; }
+function svgDot(a, r, fill) { return '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1].toFixed(1) + '" r="' + r + '" fill="' + fill + '"/>'; }
+function svgText(a, t, dx, dy, st, anchor) { return '<text x="' + (a[0] + dx).toFixed(1) + '" y="' + (a[1] + dy).toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" ' + (st || '') + '>' + svgEsc(t) + '</text>'; }
+// Result rows: [label, value, given?] -> table HTML. A null row is a separator.
+function tableRows(rows) {
+  return rows.map(r => r === null ? '<tr class="sep"><td></td><td></td></tr>'
+    : '<tr><td>' + r[0] + '</td><td>' + (r[2] ? '<span class="tag">given</span>' : '') + '<span>' + svgEsc(r[1]) + '</span></td></tr>').join('');
+}
+function rowsText(rows) { return rows.filter(r => r).map(r => r[0].replace(/<[^>]+>/g, '') + ': ' + r[1]).join('\n'); }
+// Click a result to copy it; the Copy all button copies getText()
+function setupCopy(getText) {
+  const flash = () => { const c = document.getElementById('copied'); c.style.opacity = 1; setTimeout(() => c.style.opacity = 0, 1500); };
+  const copy = async t => { try { await navigator.clipboard.writeText(t); flash(); } catch (e) {} };
+  document.addEventListener('click', e => {
+    const td = e.target.closest('.big td:not(:first-child)'); if (!td) return;
+    const span = td.querySelector('span:last-child'); const v = span ? span.textContent : td.textContent;
+    if (v && v !== '—') copy(v);
+  });
+  const btn = document.getElementById('copy');
+  if (btn) btn.onclick = () => { const t = getText(); if (t) copy(t); };
+}
+function showMsg(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none'; }
+// ===== SHARED HELPERS END =====
+// ===== PROJECTIONS (from coords.html) =====
+const GRS80 = { a: 6378137.0, f: 1 / 298.257222101 };
+const UNIT = { usft: 1200 / 3937, ift: 0.3048, m: 1 };
+function tmToLatLon(N, E, lat0, lon0, k0, fe, fn) {
+  const a = GRS80.a, f = GRS80.f, eSq = 2 * f - f * f, ePrimeSq = eSq / (1 - eSq);
+  const phi0 = lat0 * RAD, lam0 = lon0 * RAD;
+  const c1 = 1 - eSq / 4 - 3 * eSq * eSq / 64 - 5 * Math.pow(eSq, 3) / 256;
+  const c2 = 3 * eSq / 8 + 3 * eSq * eSq / 32 + 45 * Math.pow(eSq, 3) / 1024;
+  const c3 = 15 * eSq * eSq / 256 + 45 * Math.pow(eSq, 3) / 1024;
+  const c4 = 35 * Math.pow(eSq, 3) / 3072;
+  const M0 = a * (c1 * phi0 - c2 * Math.sin(2 * phi0) + c3 * Math.sin(4 * phi0) - c4 * Math.sin(6 * phi0));
+  const M = M0 + (N - fn) / k0;
+  const mu = M / (a * c1);
+  const e1 = (1 - Math.sqrt(1 - eSq)) / (1 + Math.sqrt(1 - eSq));
+  const phi1 = mu + (3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32) * Math.sin(2 * mu)
+    + (21 * e1 * e1 / 16 - 55 * Math.pow(e1, 4) / 32) * Math.sin(4 * mu)
+    + (151 * Math.pow(e1, 3) / 96) * Math.sin(6 * mu)
+    + (1097 * Math.pow(e1, 4) / 512) * Math.sin(8 * mu);
+  const s = Math.sin(phi1), c = Math.cos(phi1), t = Math.tan(phi1);
+  const n1 = a / Math.sqrt(1 - eSq * s * s), t1 = t * t, C1 = ePrimeSq * c * c;
+  const r1 = a * (1 - eSq) / Math.pow(1 - eSq * s * s, 1.5);
+  const d = (E - fe) / (n1 * k0);
+  const lat = phi1 - (n1 * t / r1) * (d * d / 2 - (5 + 3 * t1 + 10 * C1 - 4 * C1 * C1 - 9 * ePrimeSq) * Math.pow(d, 4) / 24
+    + (61 + 90 * t1 + 298 * C1 + 45 * t1 * t1 - 252 * ePrimeSq - 3 * C1 * C1) * Math.pow(d, 6) / 720);
+  const lon = (d - (1 + 2 * t1 + C1) * Math.pow(d, 3) / 6 + (5 - 2 * C1 + 28 * t1 - 3 * C1 * C1 + 8 * ePrimeSq + 24 * t1 * t1) * Math.pow(d, 5) / 120) / c;
+  return { lat: lat / RAD, lon: (lon + lam0) / RAD };
+}
+function latLonToTm(lat, lon, lat0, lon0, k0, fe, fn) {
+  const a = GRS80.a, f = GRS80.f, eSq = 2 * f - f * f, ePrimeSq = eSq / (1 - eSq);
+  const phi = lat * RAD, lam = lon * RAD, phi0 = lat0 * RAD, lam0 = lon0 * RAD;
+  const c1 = 1 - eSq / 4 - 3 * eSq * eSq / 64 - 5 * Math.pow(eSq, 3) / 256;
+  const c2 = 3 * eSq / 8 + 3 * eSq * eSq / 32 + 45 * Math.pow(eSq, 3) / 1024;
+  const c3 = 15 * eSq * eSq / 256 + 45 * Math.pow(eSq, 3) / 1024;
+  const c4 = 35 * Math.pow(eSq, 3) / 3072;
+  const arc = p => a * (c1 * p - c2 * Math.sin(2 * p) + c3 * Math.sin(4 * p) - c4 * Math.sin(6 * p));
+  const s = Math.sin(phi), c = Math.cos(phi), t = Math.tan(phi);
+  const N = a / Math.sqrt(1 - eSq * s * s), T = t * t, C = ePrimeSq * c * c, A = (lam - lam0) * c;
+  const x = k0 * N * (A + (1 - T + C) * Math.pow(A, 3) / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ePrimeSq) * Math.pow(A, 5) / 120);
+  const y = k0 * (arc(phi) - arc(phi0) + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ePrimeSq) * Math.pow(A, 6) / 720));
+  return { n: y + fn, e: x + fe };
+}
+// Lambert Conformal Conic (2SP), per EPSG guidance note 7-2
+function lccConstants(z) {
+  const a = GRS80.a, e = Math.sqrt(2 * GRS80.f - GRS80.f * GRS80.f);
+  const m = p => Math.cos(p) / Math.sqrt(1 - e * e * Math.sin(p) * Math.sin(p));
+  const t = p => Math.tan(Math.PI / 4 - p / 2) / Math.pow((1 - e * Math.sin(p)) / (1 + e * Math.sin(p)), e / 2);
+  const p0 = z.lat0 * RAD, p1 = z.sp1 * RAD, p2 = z.sp2 * RAD;
+  const n = Math.log(m(p1) / m(p2)) / Math.log(t(p1) / t(p2));
+  const F = m(p1) / (n * Math.pow(t(p1), n));
+  return { a, e, n, F, rho0: a * F * Math.pow(t(p0), n), lam0: z.lon0 * RAD };
+}
+// A projection described like a SPCS_ZONES row. Grid values in meters.
+function gridToGeo(z, N, E) {
+  if (z.method === 'tm') return tmToLatLon(N, E, z.lat0, z.lon0, z.k0, z.fe, z.fn);
+  const { a, e, n, F, rho0, lam0 } = lccConstants(z);
+  const dE = E - z.fe, dN = rho0 - (N - z.fn);
+  let rho = Math.hypot(dE, dN);
+  if (n < 0) rho = -rho;
+  const theta = rho === 0 ? 0 : Math.atan2(dE, dN);
+  const t = Math.pow(rho / (a * F), 1 / n);
+  let lat = Math.PI / 2 - 2 * Math.atan(t);
+  for (let i = 0; i < 8; i++) { const s = Math.sin(lat); lat = Math.PI / 2 - 2 * Math.atan(t * Math.pow((1 - e * s) / (1 + e * s), e / 2)); }
+  return { lat: lat / RAD, lon: (theta / n + lam0) / RAD };
+}
+function geoToGrid(z, lat, lon) {
+  if (z.method === 'tm') return latLonToTm(lat, lon, z.lat0, z.lon0, z.k0, z.fe, z.fn);
+  const { a, e, n, F, rho0, lam0 } = lccConstants(z);
+  const phi = lat * RAD;
+  const t = Math.tan(Math.PI / 4 - phi / 2) / Math.pow((1 - e * Math.sin(phi)) / (1 + e * Math.sin(phi)), e / 2);
+  const rho = a * F * Math.pow(t, n), theta = n * (lon * RAD - lam0);
+  return { n: z.fn + rho0 - rho * Math.cos(theta), e: z.fe + rho * Math.sin(theta) };
+}
+function utmZone(zone, south) {
+  return { method: 'tm', lat0: 0, lon0: -183 + 6 * zone, k0: 0.9996, fe: 500000, fn: south ? 10000000 : 0 };
+}
+// Point scale factor and convergence, by small steps along the meridian and the parallel
+function scaleAndConvergence(z, lat, lon) {
+  const h = 1e-5, a = GRS80.a, eSq = 2 * GRS80.f - GRS80.f * GRS80.f, s = Math.sin(lat * RAD);
+  const Mr = a * (1 - eSq) / Math.pow(1 - eSq * s * s, 1.5), Nr = a / Math.sqrt(1 - eSq * s * s);
+  const pN = geoToGrid(z, lat + h, lon), pS = geoToGrid(z, lat - h, lon);
+  const pE = geoToGrid(z, lat, lon + h), pW = geoToGrid(z, lat, lon - h);
+  const kMer = Math.hypot(pN.n - pS.n, pN.e - pS.e) / (Mr * 2 * h * RAD);
+  const kPar = Math.hypot(pE.n - pW.n, pE.e - pW.e) / (Nr * Math.cos(lat * RAD) * 2 * h * RAD);
+  // Grid azimuth of true north; convergence is the negative of it
+  const gamma = -Math.atan2(pN.e - pS.e, pN.n - pS.n) / RAD;
+  return { k: (kMer + kPar) / 2, gamma };
+}
+// "39 17 26.5 N", "-76.612", "76°36'43.2\"W" -> signed degrees, or {error}
+function parseLatLon(text, isLat) {
+  let t = String(text).trim().toUpperCase();
+  if (t === '') return { empty: true };
+  let sign = 1;
+  const hemi = /^([NSEW])\s*(.*)$/.exec(t) || /^(.*?)\s*([NSEW])$/.exec(t);
+  if (hemi) {
+    const letter = /^[NSEW]$/.test(hemi[1]) ? hemi[1] : hemi[2];
+    t = /^[NSEW]$/.test(hemi[1]) ? hemi[2] : hemi[1];
+    if (isLat && /[EW]/.test(letter)) return { error: 'Latitude takes N or S, not E or W.' };
+    if (!isLat && /[NS]/.test(letter)) return { error: 'Longitude takes E or W, not N or S.' };
+    if (/^[-−]/.test(t.trim())) return { error: 'Use a minus sign or a letter, not both.' };
+    if (letter === 'S' || letter === 'W') sign = -1;
+  }
+  const p = /^[-+−]?(\d+\.?\d*|\.\d+)$/.test(t.trim()) ? { deg: Number(t.trim().replace('−', '-')) } : parseDms(t);
+  if (!p || !isFinite(p.deg)) return { error: 'Couldn\'t read that. Try 39.2907, 39 17 26.5 N or 39°17\'26.5"N.' };
+  const v = sign * p.deg;
+  if (isLat && Math.abs(v) > 90) return { error: 'Latitude has to be between −90° and 90°.' };
+  if (!isLat && Math.abs(v) > 180) return { error: 'Longitude has to be between −180° and 180°.' };
+  return { deg: v, warn: p.warn };
+}
+function fmtLL(v, isLat) {
+  const letter = isLat ? (v < 0 ? 'S' : 'N') : (v < 0 ? 'W' : 'E');
+  return dms(Math.abs(v), 5) + ' ' + letter;
+}
+// ===== WORLD MAGNETIC MODEL =====
+// World Magnetic Model WMM2025 (NOAA NCEI and British Geological Survey), epoch 2025.0, valid 2025.0 to 2030.0.
+// g, h, gdot, hdot for n = 1..12, m = 0..n, in order. Copied from WMM2025.COF dated 11/13/2024.
+const WMM_EPOCH = 2025.0;
+const WMM_COEF = [-29351.8,0,12,0,-1410.8,4545.4,9.7,-21.5,-2556.6,0,-11.6,0,2951.1,-3133.6,-5.2,-27.7,1649.3,-815.1,-8,-12.1,1361,0,-1.3,0,-2404.1,-56.6,-4.2,4,1243.8,237.5,0.4,-0.3,453.6,-549.5,-15.6,-4.1,895,0,-1.6,0,799.5,278.6,-2.4,-1.1,55.7,-133.9,-6,4.1,-281.1,212,5.6,1.6,12.1,-375.6,-7,-4.4,-233.2,0,0.6,0,368.9,45.4,1.4,-0.5,187.2,220.2,0,2.2,-138.7,-122.9,0.6,0.4,-142,43,2.2,1.7,20.9,106.1,0.9,1.9,64.4,0,-0.2,0,63.8,-18.4,-0.4,0.3,76.9,16.8,0.9,-1.6,-115.7,48.8,1.2,-0.4,-40.9,-59.8,-0.9,0.9,14.9,10.9,0.3,0.7,-60.7,72.7,0.9,0.9,79.5,0,-0,0,-77,-48.9,-0.1,0.6,-8.8,-14.4,-0.1,0.5,59.3,-1,0.5,-0.8,15.8,23.4,-0.1,0,2.5,-7.4,-0.8,-1,-11.1,-25.1,-0.8,0.6,14.2,-2.3,0.8,-0.2,23.2,0,-0.1,0,10.8,7.1,0.2,-0.2,-17.5,-12.6,0,0.5,2,11.4,0.5,-0.4,-21.7,-9.7,-0.1,0.4,16.9,12.7,0.3,-0.5,15,0.7,0.2,-0.6,-16.8,-5.2,-0,0.3,0.9,3.9,0.2,0.2,4.6,0,-0,0,7.8,-24.8,-0.1,-0.3,3,12.2,0.1,0.3,-0.2,8.3,0.3,-0.3,-2.5,-3.3,-0.3,0.3,-13.1,-5.2,0,0.2,2.4,7.2,0.3,-0.1,8.6,-0.6,-0.1,-0.2,-8.7,0.8,0.1,0.4,-12.9,10,-0.1,0.1,-1.3,0,0.1,0,-6.4,3.3,0,0,0.2,0,0.1,-0,2,2.4,0.1,-0.2,-1,5.3,-0,0.1,-0.6,-9.1,-0.3,-0.1,-0.9,0.4,0,0.1,1.5,-4.2,-0.1,0,0.9,-3.8,-0.1,-0.1,-2.7,0.9,-0,0.2,-3.9,-9.1,-0,-0,2.9,0,0,0,-1.5,0,-0,-0,-2.5,2.9,0,0.1,2.4,-0.6,0,-0,-0.6,0.2,0,0.1,-0.1,0.5,-0.1,-0,-0.6,-0.3,0,-0,-0.1,-1.2,-0,0.1,1.1,-1.7,-0.1,-0,-1,-2.9,-0.1,0,-0.2,-1.8,-0.1,0,2.6,-2.3,-0.1,0,-2,0,0,0,-0.2,-1.3,0,-0,0.3,0.7,-0,0,1.2,1,-0,-0.1,-1.3,-1.4,-0,0.1,0.6,-0,-0,-0,0.6,0.6,0.1,-0,0.5,-0.1,-0,-0,-0.1,0.8,0,0,-0.4,0.1,0,-0,-0.2,-1,-0.1,-0,-1.3,0.1,-0,0,-0.7,0.2,-0.1,-0.1];
+// Magnetic field from the WMM spherical harmonic model.
+// lat, lon: geodetic degrees. hKm: height above the WGS84 ellipsoid in km. year: decimal year.
+// Returns { decl, incl, X, Y, Z, H, F } with angles in degrees and field in nT.
+function wmmField(lat, lon, hKm, year) {
+  const D2R = Math.PI / 180, a = 6378.137, f = 1 / 298.257223563, e2 = f * (2 - f), Re = 6371.2, N = 12;
+  const dt = year - WMM_EPOCH;
+  const g = [], h = [];
+  for (let n = 0; n <= N; n++) { g.push(new Array(n + 1).fill(0)); h.push(new Array(n + 1).fill(0)); }
+  let i = 0;
+  for (let n = 1; n <= N; n++) for (let m = 0; m <= n; m++, i += 4) {
+    g[n][m] = WMM_COEF[i] + dt * WMM_COEF[i + 2];
+    h[n][m] = WMM_COEF[i + 1] + dt * WMM_COEF[i + 3];
+  }
+  // Geodetic to geocentric spherical
+  const phi = lat * D2R, lam = lon * D2R, sp = Math.sin(phi), cp = Math.cos(phi);
+  const Rc = a / Math.sqrt(1 - e2 * sp * sp);
+  const p = (Rc + hKm) * cp, z = (Rc * (1 - e2) + hKm) * sp;
+  const r = Math.hypot(p, z), phic = Math.asin(z / r);
+  const th = Math.PI / 2 - phic, ct = Math.cos(th), st = Math.sin(th);
+  // Schmidt semi-normalized associated Legendre functions and their theta derivatives
+  const P = [], dP = [];
+  for (let n = 0; n <= N; n++) { P.push(new Array(n + 1).fill(0)); dP.push(new Array(n + 1).fill(0)); }
+  P[0][0] = 1;
+  for (let n = 1; n <= N; n++) {
+    for (let m = 0; m <= n; m++) {
+      if (n === m) {
+        const k = n === 1 ? 1 : Math.sqrt((2 * n - 1) / (2 * n));
+        P[n][n] = k * st * P[n - 1][n - 1];
+        dP[n][n] = k * (ct * P[n - 1][n - 1] + st * dP[n - 1][n - 1]);
+      } else {
+        const a1 = (2 * n - 1) / Math.sqrt(n * n - m * m);
+        const a2 = n - 2 >= m ? Math.sqrt(((n - 1) * (n - 1) - m * m) / (n * n - m * m)) : 0;
+        P[n][m] = a1 * ct * P[n - 1][m] - (a2 ? a2 * P[n - 2][m] : 0);
+        dP[n][m] = a1 * (ct * dP[n - 1][m] - st * P[n - 1][m]) - (a2 ? a2 * dP[n - 2][m] : 0);
+      }
+    }
+  }
+  let Xc = 0, Yc = 0, Zc = 0;
+  for (let n = 1; n <= N; n++) {
+    const rr = Math.pow(Re / r, n + 2);
+    for (let m = 0; m <= n; m++) {
+      const cm = Math.cos(m * lam), sm = Math.sin(m * lam);
+      const gh = g[n][m] * cm + h[n][m] * sm;
+      Xc += rr * gh * dP[n][m];
+      Yc += rr * m * (g[n][m] * sm - h[n][m] * cm) * P[n][m];
+      Zc -= rr * (n + 1) * gh * P[n][m];
+    }
+  }
+  Yc = st > 1e-12 ? Yc / st : Yc; // the poles aren't used here
+  // Geocentric to geodetic frame
+  const psi = phic - phi;
+  const X = Xc * Math.cos(psi) - Zc * Math.sin(psi), Z = Xc * Math.sin(psi) + Zc * Math.cos(psi), Y = Yc;
+  const H = Math.hypot(X, Y);
+  return { decl: Math.atan2(Y, X) / D2R, incl: Math.atan2(Z, H) / D2R, X, Y, Z, H, F: Math.hypot(H, Z) };
+}
+
+// Decimal year from a yyyy-mm-dd string
+function decimalYear(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return NaN;
+  const y = Number(m[1]), t = Date.UTC(y, Number(m[2]) - 1, Number(m[3]));
+  const t0 = Date.UTC(y, 0, 1), t1 = Date.UTC(y + 1, 0, 1);
+  return y + (t - t0) / (t1 - t0);
+}
+// Declination and its annual change (degrees, degrees per year), at ground level
+function declination(lat, lon, year) {
+  const w = wmmField(lat, lon, 0, year);
+  const a = wmmField(lat, lon, 0, year - 0.05), b = wmmField(lat, lon, 0, year + 0.05);
+  return { decl: w.decl, incl: w.incl, rate: ((((b.decl - a.decl) + 540) % 360) - 180) / 0.1 };
+}
+// "8°04'" from degrees, rounded to the minute
+function degMin(v) {
+  let t = Math.round(Math.abs(v) * 60);
+  return Math.floor(t / 60) + '°' + String(t % 60).padStart(2, '0') + "'";
+}
+function ewText(v, fmt) { return Math.abs(v) < 1 / 7200 ? fmt(0) : fmt(v) + (v > 0 ? ' E' : ' W'); }
+// "N 45° E" to the nearest degree, for a phone compass
+function brgDeg(az) {
+  az = normAz(Math.round(az));
+  if (az === 0) return 'N';
+  if (az === 90) return 'E';
+  if (az === 180) return 'S';
+  if (az === 270) return 'W';
+  if (az < 90) return 'N ' + az + '° E';
+  if (az < 180) return 'S ' + (180 - az) + '° E';
+  if (az < 270) return 'S ' + (az - 180) + '° W';
+  return 'N ' + (360 - az) + '° W';
+}
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  let system = store.get('jt-compass-sys') || 'spcs', last = null, lastText = '';
+
+  // Zone dropdown, shared with the converter
+  const zones = Object.values(SPCS_ZONES).sort((a, b) => a.state === b.state ? a.zone.localeCompare(b.zone) : a.state.localeCompare(b.state));
+  let html = '', cur = null;
+  zones.forEach(z => {
+    if (z.state !== cur) { if (cur) html += '</optgroup>'; cur = z.state; html += '<optgroup label="' + svgEsc(cur) + '">'; }
+    html += '<option value="' + z.code + '"' + (z.unsupported ? ' disabled' : '') + '>' + svgEsc(z.zone) + (z.unsupported ? ' (not supported)' : '') + '</option>';
+  });
+  $('zone').innerHTML = html + '</optgroup>';
+  const savedLat = store.get('jt-compass-lat'), savedLon = store.get('jt-compass-lon');
+  if (savedLat && savedLon) {
+    $('lat').value = savedLat; $('lon').value = savedLon;
+    $('zone').value = store.get('jt-coords-zone') || '26954';
+  } else {
+    $('lat').value = '39.7392'; $('lon').value = '-104.9903'; $('zone').value = '26954';
+    $('locstat').textContent = 'Showing downtown Denver as an example. Use your location, or type one in.';
+  }
+  $('unit').value = store.get('jt-coords-unit') || 'usft';
+  const now = new Date();
+  $('date').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+
+  function setTab(val) { system = val; document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === val)); }
+  setTab(system);
+
+  function calc() {
+    $('spcsFields').style.display = system === 'spcs' ? 'grid' : 'none';
+    const errs = [], warns = [];
+    const la = parseLatLon($('lat').value, true), lo = parseLatLon($('lon').value, false);
+    $('lat').classList.toggle('bad', !!la.error); $('lon').classList.toggle('bad', !!lo.error);
+    if (la.error) errs.push('Latitude: ' + la.error);
+    if (lo.error) errs.push('Longitude: ' + lo.error);
+    const year = decimalYear($('date').value);
+    if (!isFinite(year)) errs.push('Pick a date.');
+    showMsg('err', errs[0]);
+    if (errs.length || la.empty || lo.empty) { last = null; showMsg('warn', ''); render(); return; }
+    const lat = la.deg, lon = lo.deg;
+    store.set('jt-compass-lat', $('lat').value.trim()); store.set('jt-compass-lon', $('lon').value.trim());
+    if (year < 2025 || year >= 2030) warns.push('WMM2025 covers 2025 through 2029. Outside those years the declination is only an estimate.');
+    if (Math.abs(lat) > 84) warns.push('Close to the poles, magnetic and grid north swing fast and a compass is unreliable.');
+    let proj, name, unit, unitName;
+    if (system === 'utm') {
+      const zn = Math.min(60, Math.max(1, Math.floor((lon + 180) / 6) + 1));
+      proj = utmZone(zn, lat < 0); name = 'UTM zone ' + zn + (lat < 0 ? 'S' : 'N'); unit = 1; unitName = 'm';
+    } else {
+      const z = SPCS_ZONES[$('zone').value];
+      proj = z; name = z.zone + ' (EPSG ' + z.code + ')'; unit = UNIT[$('unit').value];
+      unitName = { usft: 'US survey ft', ift: 'intl ft', m: 'm' }[$('unit').value];
+    }
+    const g = geoToGrid(proj, lat, lon), sc = scaleAndConvergence(proj, lat, lon);
+    // Lambert zones only change scale north-south, so also check how far east or west of the zone's meridian it is
+    const dLon = system === 'spcs' ? Math.abs(((lon - proj.lon0) % 360 + 540) % 360 - 180) : 0;
+    if (system === 'spcs' && (Math.abs(sc.k - 1) > 0.0004 || !isFinite(sc.k) || (proj.method === 'lcc' ? dLon > 8.5 : dLon > 3.5)))
+      warns.push("This spot looks like it's outside the " + SPCS_ZONES[$('zone').value].zone + ' zone (scale factor ' + sc.k.toFixed(6) + '). Pick the zone it\'s in, or use UTM.');
+    showMsg('warn', warns.join(' '));
+    const m = declination(lat, lon, year);
+    last = { lat, lon, year, D: m.decl, rate: m.rate, incl: m.incl, gamma: sc.gamma, k: sc.k, N: g.n / unit, E: g.e / unit, name, unitName };
+    render();
+  }
+
+  function render() {
+    const sp = Number($('sp').value);
+    if (!last) {
+      ['r-decl', 'r-conv', 'r-gm'].forEach(id => { $(id).textContent = '—'; $(id + '-s').textContent = ''; });
+      $('out').innerHTML = ''; $('cout').innerHTML = ''; diagram(); rose(); lastText = ''; return;
+    }
+    const L = last, GM = L.D - L.gamma;
+    $('r-decl').textContent = ewText(L.D, degMin);
+    $('r-decl-s').textContent = Math.abs(L.D) < 1 / 120 ? 'A compass points at true north here.' : 'Magnetic north is ' + degMin(L.D) + (L.D > 0 ? ' east' : ' west') + ' of true north.';
+    const convFmt = v => sp ? dms(Math.abs(v), 0) : degMin(v);
+    $('r-conv').textContent = convFmt(L.gamma);
+    $('r-conv-s').textContent = Math.abs(L.gamma) < 1 / 7200 ? 'Grid north and true north line up here.' : 'Grid north is ' + (L.gamma > 0 ? 'east' : 'west') + ' of true north.';
+    $('r-gm').textContent = ewText(GM, degMin);
+    $('r-gm-s').textContent = Math.abs(GM) < 1 / 120 ? 'A compass points at grid north here.' : 'Magnetic north is ' + degMin(GM) + (GM > 0 ? ' east' : ' west') + ' of grid north.';
+    const rateMin = L.rate * 60;
+    const rows = [
+      ['Latitude', dms(Math.abs(L.lat), 2) + (L.lat < 0 ? ' S' : ' N')], ['Longitude', dms(Math.abs(L.lon), 2) + (L.lon < 0 ? ' W' : ' E')], null,
+      ['Grid', L.name], ['Northing (' + L.unitName + ')', fmtLen(L.N, 3)], ['Easting (' + L.unitName + ')', fmtLen(L.E, 3)],
+      ['Grid scale factor', L.k.toFixed(8)], ['Convergence', (L.gamma < 0 ? '−' : '') + dms(Math.abs(L.gamma), 2)], null,
+      ['Declination', (L.D < 0 ? '−' : '') + Math.abs(L.D).toFixed(2) + '° (' + ewText(L.D, degMin) + ')'],
+      ['Changing by', Math.abs(rateMin).toFixed(1) + "' per year " + (rateMin < 0 ? 'west' : 'east')],
+      ['Dip (inclination)', L.incl.toFixed(1) + '°'],
+      ['Model, date', 'WMM2025, ' + $('date').value]
+    ];
+    $('out').innerHTML = tableRows(rows);
+    lastText = 'Magnetic declination: ' + $('r-decl').textContent + '\nGrid convergence: ' + $('r-conv').textContent + ' (' + $('r-conv-s').textContent + ')\nGrid to magnetic: ' + $('r-gm').textContent + '\n' + rowsText(rows);
+    diagram(); rose(); convert();
+  }
+
+  // ----- Declination diagram -----
+  function diagram() {
+    const svg = $('dia');
+    if (!last) { svg.innerHTML = '<text x="180" y="165" text-anchor="middle" style="fill:#a9bfb9">Enter a location</text>'; return; }
+    const L = last;
+    // Spread the lines apart if they're too close to see, keeping their order
+    const items = [{ k: 't', a: 0 }, { k: 'g', a: L.gamma }, { k: 'm', a: L.D }].sort((x, y) => x.a - y.a);
+    const minGap = 16;
+    let adjusted = false;
+    const disp = items.map(x => x.a);
+    for (let i = 1; i < 3; i++) if (disp[i] - disp[i - 1] < minGap) { disp[i] = disp[i - 1] + minGap; adjusted = true; }
+    const shift = disp[items.findIndex(x => x.k === 't')];
+    const ang = {}; items.forEach((x, i) => { ang[x.k] = Math.max(-60, Math.min(60, disp[i] - shift)); });
+    if (Math.max(...items.map(x => Math.abs(x.a))) > 60) adjusted = true;
+    const O = [180, 305], R = 215;
+    const tip = (a, r) => [O[0] + Math.sin(a * RAD) * r, O[1] - Math.cos(a * RAD) * r];
+    let s = '';
+    const line = (a, col, w) => { const p = tip(a, R); return '<line x1="' + O[0] + '" y1="' + O[1] + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>'; };
+    const arc = (a1, a2, r, col) => { if (Math.abs(a2 - a1) < 0.5) return ''; const p = tip(a1, r), q = tip(a2, r);
+      return '<path d="M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' A' + r + ' ' + r + ' 0 0 ' + (a2 > a1 ? 1 : 0) + ' ' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + '" fill="none" stroke="' + col + '" stroke-width="1.5" stroke-dasharray="3 3"/>'; };
+    // True north with a star
+    s += line(ang.t, '#ffc94a', 2.5);
+    const tt = tip(ang.t, R + 4), tl = tip(ang.t, R + 26);
+    s += '<text x="' + tt[0].toFixed(1) + '" y="' + (tt[1] + 2).toFixed(1) + '" text-anchor="middle" style="fill:#ffc94a;font-size:20px">★</text>';
+    s += '<text x="' + tl[0].toFixed(1) + '" y="' + tl[1].toFixed(1) + '" text-anchor="middle" style="fill:#ffc94a;font-weight:700">TN</text>';
+    // Grid north
+    s += line(ang.g, '#7fd1b9', 2.5);
+    const gt = tip(ang.g, R + 26);
+    s += '<text x="' + gt[0].toFixed(1) + '" y="' + gt[1].toFixed(1) + '" text-anchor="middle" style="fill:#7fd1b9;font-weight:700">GN</text>';
+    s += '<text x="' + gt[0].toFixed(1) + '" y="' + (gt[1] + 14).toFixed(1) + '" text-anchor="middle" style="fill:#7fd1b9;font-size:11px">' + svgEsc(ewText(L.gamma, degMin)) + '</text>';
+    // Magnetic north with a half arrowhead
+    s += line(ang.m, '#e8475c', 2.5);
+    const mp = tip(ang.m, R), mb = tip(ang.m, R - 22), side = tip(ang.m + 4.5, R - 22);
+    s += '<path d="M' + mp[0].toFixed(1) + ' ' + mp[1].toFixed(1) + ' L' + side[0].toFixed(1) + ' ' + side[1].toFixed(1) + ' L' + mb[0].toFixed(1) + ' ' + mb[1].toFixed(1) + ' Z" fill="#e8475c"/>';
+    const mt = tip(ang.m, R + 26);
+    s += '<text x="' + mt[0].toFixed(1) + '" y="' + mt[1].toFixed(1) + '" text-anchor="middle" style="fill:#e8475c;font-weight:700">MN</text>';
+    s += '<text x="' + mt[0].toFixed(1) + '" y="' + (mt[1] + 14).toFixed(1) + '" text-anchor="middle" style="fill:#e8475c;font-size:11px">' + svgEsc(ewText(L.D, degMin)) + '</text>';
+    // Angle labels
+    s += arc(ang.t, ang.g, 110, '#7fd1b9') + arc(ang.t, ang.m, 150, '#e8475c');
+    s += '<circle cx="' + O[0] + '" cy="' + O[1] + '" r="4" fill="#f4e3c1"/>';
+    s += '<text x="180" y="332" text-anchor="middle" style="fill:#a9bfb9;font-size:11px">' + (adjusted ? 'Angles spread out to be readable, not to scale' : 'Angles to scale') + '</text>';
+    svg.innerHTML = s;
+  }
+
+  // ----- Live compass -----
+  let heading = null, shown = 0, gotEvent = false, started = false;
+  function rose() {
+    const svg = $('rose');
+    if (!last) { svg.innerHTML = ''; return; }
+    if (!svg.dataset.built) {
+      let s = '<circle r="150" fill="#071a1d" stroke="#1f4b51" stroke-width="2"/><g id="card">';
+      for (let a = 0; a < 360; a += 5) {
+        const long = a % 30 === 0, r1 = long ? 128 : 138;
+        s += '<line x1="0" y1="' + -r1 + '" x2="0" y2="-148" stroke="' + (long ? '#a9bfb9' : '#1f4b51') + '" stroke-width="' + (long ? 2 : 1.2) + '" transform="rotate(' + a + ')"/>';
+      }
+      [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => { s += '<text x="0" y="-104" text-anchor="middle" transform="rotate(' + a + ')" style="font-size:18px;font-weight:700;fill:' + (t === 'N' ? '#ffc94a' : '#f4e3c1') + '">' + t + '</text>'; });
+      for (let a = 30; a < 360; a += 30) if (a % 90) s += '<text x="0" y="-108" text-anchor="middle" transform="rotate(' + a + ')" style="font-size:11px;fill:#a9bfb9">' + a + '</text>';
+      s += '</g>';
+      const needle = (id, col, len, w) => '<g class="needle" id="' + id + '"><path d="M0 ' + -len + ' L' + w + ' 0 L0 14 L' + -w + ' 0 Z" fill="' + col + '" opacity=".92"/></g>';
+      s += needle('n-mag', '#e8475c', 96, 6) + needle('n-grid', '#7fd1b9', 82, 5) + needle('n-true', '#ffc94a', 112, 6);
+      s += '<circle r="7" fill="#f4e3c1"/><path d="M0 -168 L-9 -152 L9 -152 Z" fill="#f4e3c1"/>';
+      s += '<g id="legend" style="font-size:11px"><text x="-160" y="160" style="fill:#ffc94a">● true</text><text x="-100" y="160" style="fill:#7fd1b9">● grid</text><text x="-42" y="160" style="fill:#e8475c">● magnetic</text></g>';
+      svg.innerHTML = s; svg.dataset.built = '1';
+    }
+    updateRose();
+  }
+  function updateRose() {
+    if (!last || !$('card')) return;
+    // With no sensor, the top of the rose is true north
+    const trueHeading = heading === null ? 0 : heading + last.D;
+    // Unwrap so the CSS transition takes the short way round
+    let target = -trueHeading, d = ((target - shown) % 360 + 540) % 360 - 180;
+    shown += d;
+    $('card').setAttribute('transform', 'rotate(' + shown.toFixed(2) + ')');
+    $('n-true').style.transform = 'rotate(' + shown.toFixed(2) + 'deg)';
+    $('n-grid').style.transform = 'rotate(' + (shown + last.gamma).toFixed(2) + 'deg)';
+    $('n-mag').style.transform = 'rotate(' + (shown + last.D).toFixed(2) + 'deg)';
+    if (heading !== null) {
+      const t = normAz(heading + last.D), g = normAz(t - last.gamma), m = normAz(heading);
+      $('h-true').textContent = brgDeg(t) + ' · ' + Math.round(t) % 360 + '°';
+      $('h-grid').textContent = brgDeg(g) + ' · ' + Math.round(g) % 360 + '°';
+      $('h-mag').textContent = brgDeg(m) + ' · ' + Math.round(m) % 360 + '°';
+    }
+  }
+  function onOrient(e) {
+    let hm = null;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) hm = e.webkitCompassHeading;
+    else if ((e.absolute || e.type === 'deviceorientationabsolute') && typeof e.alpha === 'number') hm = 360 - e.alpha;
+    if (hm === null) return;
+    const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+    hm = normAz(hm + so);
+    if (!gotEvent) { gotEvent = true; $('facing').style.display = 'grid'; $('livemsg').textContent = 'Hold the device flat, top pointing the way you face. Keep it away from metal, magnets and vehicles.'; }
+    // Smooth the jitter, the short way round the circle
+    heading = heading === null ? hm : normAz(heading + 0.3 * ((((hm - heading) % 360) + 540) % 360 - 180));
+    updateRose();
+  }
+  $('startc').onclick = async () => {
+    if (started) return;
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r !== 'granted') { $('livemsg').textContent = 'Motion and orientation access was turned down, so the compass can\'t start. You can allow it in your browser settings.'; return; }
+      }
+    } catch (err) { $('livemsg').textContent = 'The compass couldn\'t start: ' + err.message; return; }
+    started = true;
+    if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onOrient);
+    else window.addEventListener('deviceorientation', onOrient);
+    $('startc').textContent = 'Compass on';
+    $('livemsg').textContent = 'Waiting for the compass sensor…';
+    setTimeout(() => { if (!gotEvent) $('livemsg').textContent = 'No compass sensor found on this device. The rose shows the three norths with true north at the top.'; }, 3000);
+  };
+
+  // ----- Convert a bearing -----
+  function convert() {
+    const out = $('cout');
+    if (!last) { out.innerHTML = ''; return; }
+    const d = readDir($('cb').value, 'dd');
+    $('cb').classList.toggle('bad', !!d.error);
+    if (d.error || d.empty) { out.innerHTML = d.error ? '<tr><td>' + svgEsc(d.error) + '</td><td></td></tr>' : ''; return; }
+    const from = $('cfrom').value;
+    const tAz = from === 'true' ? d.az : from === 'mag' ? d.az + last.D : d.az + last.gamma;
+    const rows = [
+      ['True', bearingFromAz(tAz, 0), from === 'true'],
+      ['Grid', bearingFromAz(tAz - last.gamma, 0), from === 'grid'],
+      ['Magnetic', bearingFromAz(tAz - last.D, 0), from === 'mag']
+    ].map(r => [r[0] + ' <span class="muted">(azimuth ' + azDms(normAz(r[0] === 'True' ? tAz : r[0] === 'Grid' ? tAz - last.gamma : tAz - last.D), 0) + ')</span>', r[1], r[2]]);
+    out.innerHTML = tableRows(rows);
+  }
+
+  // ----- Location -----
+  $('locate').onclick = () => {
+    if (!navigator.geolocation) { $('locstat').textContent = "This browser can't share its location. Type it in instead."; return; }
+    $('locstat').textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(pos => {
+      $('lat').value = pos.coords.latitude.toFixed(6); $('lon').value = pos.coords.longitude.toFixed(6);
+      $('locstat').textContent = 'Located to about ±' + Math.round(pos.coords.accuracy) + ' m.' + (system === 'spcs' ? ' Check the State Plane zone below.' : '');
+      calc();
+    }, err => {
+      $('locstat').textContent = err.code === 1 ? 'Location access was turned down. Type a latitude and longitude instead.' : "Couldn't get a location fix. Try again outside, or type it in.";
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  };
+
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { setTab(b.dataset.s); store.set('jt-compass-sys', system); calc(); });
+  ['lat', 'lon', 'date'].forEach(id => $(id).addEventListener('input', () => { if (id !== 'date') $('locstat').textContent = ''; calc(); }));
+  $('zone').addEventListener('input', () => { store.set('jt-coords-zone', $('zone').value); calc(); });
+  $('unit').addEventListener('input', () => { store.set('jt-coords-unit', $('unit').value); calc(); });
+  $('sp').addEventListener('input', render);
+  ['cb', 'cfrom'].forEach(id => $(id).addEventListener('input', convert));
+  document.querySelectorAll('.tile').forEach(t => t.onclick = async () => {
+    const v = $(t.dataset.copy).textContent; if (v === '—') return;
+    try { await navigator.clipboard.writeText(v); $('copied').style.opacity = 1; setTimeout(() => $('copied').style.opacity = 0, 1500); } catch (e) {}
+  });
+  setupCopy(() => lastText);
+  calc();
+}
+
+if (typeof document !== 'undefined') document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
