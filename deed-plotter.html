@@ -220,7 +220,7 @@
     <p>If the description <b>commences</b> somewhere and then reaches a <b>point of beginning</b>, the courses before it are tie courses. They're plotted dashed and left out of the closure. Click a course's type in the table to switch it between tie and boundary.</p>
     <p><b>Curves</b> are read from the radius, the central angle or arc length, and the chord bearing and distance. The chord goes into the closure, and the sliver between the chord and the arc is added to or taken from the area. If the chord bearing is missing, the curve is assumed tangent to the course before it. If the curve's parts don't agree with each other, you get a note.</p>
     <p>The <b>typo finder</b> runs when the deed closes worse than 1:10,000. On every course it tries swapping N and S, swapping E and W, writing the course backward, measuring from the wrong axis (90° minus the angle), transposing or misreading any digit of the degrees, minutes, seconds or distance, swapping minutes and seconds, and moving the decimal point. Fixes that close the deed come first, and a fix whose area also matches the deed's "containing" call is marked. It also shows the single distance or bearing change that would close it, and the course that would close it if one was left out.</p>
-    <p>A fix tells you what the deed probably meant. It doesn't change what the deed says. The field note <a href="notes/reading-deeds.html">Reading and checking a deed description</a> works through an example by hand. For a desktop version with plotting and printing, see <a href="/#projects">MapCheck</a>. Everything runs in your browser, and the description never leaves your computer.</p>
+    <p>A fix tells you what the deed probably meant. It doesn't change what the deed says. The field note <a href="notes/deed-plotter.html">Finding deed typos with the Deed Plotter</a> walks through using it, including deeds with two mistakes, and <a href="notes/reading-deeds.html">Reading and checking a deed description</a> works an example by hand. For a desktop version with plotting and printing, see <a href="/#projects">MapCheck</a>. Everything runs in your browser, and the description never leaves your computer.</p>
   </div>
 
   <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
@@ -429,7 +429,7 @@ const DEED_NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|\\.\\d+)';
 const DEED_UNIT = "(feet|foot|ft\\.?|chains?|chs?\\.?|links?|lks?\\.?|rods?|poles?|perch(?:es)?|varas?|vrs?\\.?|meters?|metres?|m(?![a-z])|'(?!'))";
 const DEED_FRAC = { '½': .5, '¼': .25, '¾': .75, '1/2': .5, '1/4': .25, '3/4': .75 };
 const DEED_ANG = '(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(½|¼|¾|1\\/2|1\\/4|3\\/4)(?![\\d]))?' +
-  '(?:(?:\\s*(?:°|º|˚|degrees?|degs?\\.?|d(?![a-z]))\\s*|\\s*-\\s*|\\s+)(\\d{1,2}(?:\\.\\d+)?)' +
+  '(?:(?:\\s*(?:°|º|˚|o(?![a-z])|degrees?|degs?\\.?|d(?![a-z]))\\s*|\\s*-\\s*|\\s+)(\\d{1,2}(?:\\.\\d+)?)' +
     '(?:(?:\\s*(?:\'|′|’|minutes?|mins?\\.?|m(?![a-z]))\\s*|\\s*-\\s*|\\s+)(\\d{1,2}(?:\\.\\d+)?)(?:\\s*(?:"|″|”|\'\'|seconds?|secs?\\.?|s(?![a-z])))?' +
     '|\\s*(?:\'|′|’|minutes?|mins?\\.?))?)?' +
   '(?:\\s*(?:°|º|˚|degrees?|degs?\\.?))?';
@@ -477,6 +477,14 @@ function findDistance(T, a, b, opts) {
     const between = T.slice(a, m.index);
     const near = first && /^[\s,]*(?:(?:for\s+)?a\s+distance\s+of|distant|for)?[\s,]*$/i.test(between);
     first = false;
+    const before = T[m.index - 1] || '', after = T[m.index + m[1].length] || '';
+    if (/[A-Za-z]/.test(before) || (!m[2] && /[A-Za-z0-9]/.test(after) && !/\s/.test(after))) {
+      if (near || /^[lIOoSB]/.test(after) || /[lIOoSB]$/.test(before)) {
+        const w = /^\S+/.exec(T.slice(m.index - (/[A-Za-z]/.test(before) ? 1 : 0)));
+        return { garbled: true, text: w ? w[0] : m[1] };
+      }
+      first = false; continue;
+    }
     if (!m[2] && !near) continue;
     if (/^\d+(?:\.\d+)?$/.test(m[1]) && /[\/]/.test(T[m.index + m[0].length] || '')) continue;
     const f = deedUnitFactor(m[2], opts);
@@ -578,7 +586,8 @@ function parseDeed(T, opts) {
       else if (br.bad) { call.kind = 'bad'; call.why = 'Bearing ' + br.text.trim() + " isn't valid (angle over 90°, or minutes or seconds over 60)."; }
       else {
         const d = findDistance(T, br.end, b, opts);
-        if (!d) { call.kind = 'bad'; call.why = 'Found the bearing ' + br.text.trim() + ' but no distance.'; }
+        if (d && d.garbled) { call.kind = 'bad'; call.why = 'The distance "' + d.text + '" looks garbled. Check for letters standing in for digits, like l for 1 or O for 0.'; }
+        else if (!d) { call.kind = 'bad'; call.why = 'Found the bearing ' + br.text.trim() + ' but no distance.'; }
         else { Object.assign(call, { kind: 'line', az: br.az, dist: d.ft, brgTok: br.cardinal ? null : br, cardinal: br.cardinal ? br.text : null, distTok: d }); prevAhead = br.az; call.key = br.start; }
       }
     }

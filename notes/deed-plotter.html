@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding Deed Typos with the Deed Plotter | Jolly Tiki</title>
+<meta name="description" content="How to use the Deed Plotter: get a deed description in cleanly, check how it was read, judge the closure, and use the typo finder, including deeds with two mistakes.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Tools</div>
+  <h1>Finding deed typos with the Deed Plotter</h1>
+  <p class="lede">Paste a description, check that it was read right, judge the closure, then let the typo finder do the hunting, including when there's more than one mistake.</p>
+
+  <p>The <a href="../deed-plotter.html" style="color:var(--flame)">Deed Plotter</a> does the mapcheck from <a href="reading-deeds.html" style="color:var(--flame)">Reading and checking a deed description</a> automatically. This note covers how to get good results from it, and how to read what it tells you.</p>
+
+  <h2>Step 1: Get the text in</h2>
+  <p>Paste the whole description, from "Beginning" or "Commencing" through "containing … acres." You don't need to trim anything. The plotter splits it at each "thence" and ignores the preamble. It also reads the area call and checks it against the plot.</p>
+  <p>If you're typing a description in yourself, one course per line works too:</p>
+  <div class="formula">N 87-14-20 E 412.50
+S 1-48-40 E 310.00
+S 87-14-20 W 412.50</div>
+  <p>Text copied out of a scanned deed is where trouble starts. Optical character recognition (OCR) mangles the same few things over and over:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Scanned as</th><th>Meant</th><th>What the plotter does</th></tr>
+    <tr><td class="num">N 87° 14’ 20” E</td><td>curly quotes</td><td>Reads it fine.</td></tr>
+    <tr><td class="num">N 87o14'20" E</td><td>letter o for °</td><td>Reads it fine.</td></tr>
+    <tr><td class="num">N 87014'20" E</td><td>zero for °</td><td>Can't tell it's a bearing, so the course is <strong>skipped</strong> and flagged. Put the ° back.</td></tr>
+    <tr><td class="num">4l2.50 feet</td><td>letter l for 1</td><td>Flags the distance as garbled. Fix the character.</td></tr>
+    <tr><td class="num">412.5O feet</td><td>letter O for 0</td><td>Flags it the same way.</td></tr>
+    <tr><td class="num">S 1°48'4O" E</td><td>letter O in the angle</td><td>Can't read the bearing, so the course is skipped and flagged.</td></tr>
+  </table></div>
+  <p>A flagged course is never guessed at. It's shown in red and left out, and a warning says the closure isn't complete. Always fix those before trusting the numbers.</p>
+
+  <h2>Step 2: Check how it was read</h2>
+  <p>Before you look at the closure, scroll down to <strong>Courses as read</strong>. Each row shows the bearing and distance the plotter took from that course, next to the text it came from. Check three things:</p>
+  <ul>
+    <li><strong>The count.</strong> Number the courses in the deed yourself. If the table has a different count, a "thence" was missing or a course was split.</li>
+    <li><strong>Ties.</strong> If the deed commences at a section corner or another outside point, the courses up to the point of beginning should say <strong>Tie</strong>. They're drawn dashed and left out of the closure. Click a course's type to switch it if the plotter guessed wrong.</li>
+    <li><strong>Units and curves.</strong> Chains, rods and varas are shown converted, with the original in the notes. Curves show the radius, central angle and arc the plotter used. If a curve's numbers don't agree with each other, there's a note, and that's often a typo in itself.</li>
+  </ul>
+  <p>Hover over a row to light up that course on the plot.</p>
+
+  <h2>Step 3: Judge the closure</h2>
+  <p>The closure ratio comes with a one-line verdict:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Closure</th><th>What it usually means</th></tr>
+    <tr><td class="num">1:10,000 or better</td><td>It closes. The typo finder doesn't run.</td></tr>
+    <tr><td class="num">1:1,000 to 1:10,000</td><td>Fine for an old survey, loose for a modern one.</td></tr>
+    <tr><td class="num">1:200 to 1:1,000</td><td>Typical of a compass-and-chain survey. Too loose for anything recent.</td></tr>
+    <tr><td class="num">Worse than 1:200</td><td>Something in the description is wrong.</td></tr>
+  </table></div>
+  <p>Weigh the ratio against the deed's age. The <strong>Old compass deed</strong> example closes at 1:935. For a description in chains from a compass survey, that's ordinary measurement error, and the typo finder says so: no single typo explains it. The same 1:935 on a deed written from a total station survey would be a red flag.</p>
+  <p>Also check the area line. The deed's "containing" figure is shown with a ✓ if the plot rounds to it. When the deed doesn't close, the area is computed as written, with the gap closed by a straight line, so expect a mismatch until the typo is fixed.</p>
+
+  <h2>Step 4: Read the typo finder</h2>
+  <p>Load the <strong>Swapped letter</strong> example. It misses by 9.48 ft (1:152), and the finder shows:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Card</th><th>Change</th><th>Result</th></tr>
+    <tr><td>Course 4 bearing, E and W swapped</td><td class="num">N 1°48'40" E → N 1°48'40" W</td><td>Closes it. Area 2.2466 ac ✓ matches the deed.</td></tr>
+    <tr><td>Course 5 distance, one digit misread</td><td class="num">200.00 → 209.00</td><td>Leaves 0.66 ft.</td></tr>
+  </table></div>
+  <p>Each card tells you three things:</p>
+  <ul>
+    <li><strong>The kind of mistake,</strong> like "transposed digits" or "E and W swapped." Some are much more likely than others. A swapped letter or two transposed digits is an everyday copying slip. A single misread digit that happens to fix things is less convincing.</li>
+    <li><strong>How well it closes.</strong> <em>Closes it</em> means the deed closes to about 1:5,000 or better with this one change. <em>Leaves 0.66 ft</em> means it helps but doesn't finish the job.</li>
+    <li><strong>Whether the area agrees.</strong> A ✓ means the fixed deed's area rounds to the deed's own "containing" call. That's an independent check, since the area wasn't used to find the fix.</li>
+  </ul>
+  <p>Hover over a card to see the fixed deed drawn in green dashes over the original. Click <strong>Apply fix</strong> to change the description itself, and <strong>Undo fix</strong> to put it back.</p>
+  <p>Below the cards, <strong>Other single changes that would close it</strong> lists the exact distance or bearing that would close the deed on each course. Those aren't typos. They're just what it would take. They're useful when a number has been miscopied in some way the finder doesn't try, but treat them with suspicion. Any single course can be forced to close a deed. The last line shows the course that would close it if one had been left out entirely.</p>
+
+  <h2>Step 5: When there's more than one mistake</h2>
+  <p>The finder tests one change at a time. Two typos in one deed won't produce a card that closes it, but the biggest one usually still stands out. Here's the swapped-letter parcel with two different mistakes: course 4 reads 105.00 instead of 150.00, and course 3 reads S 87°<strong>41</strong>'20" W instead of S 87°<strong>14</strong>'20" W.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Round</th><th>Misses by</th><th>Best card</th><th>Leaves</th></tr>
+    <tr><td>1</td><td class="num">43.33 ft (1:32)</td><td class="num">Course 4: 105.00 → 150.00, transposed digits</td><td class="num">1.67 ft (1:866)</td></tr>
+    <tr><td>2</td><td class="num">1.67 ft (1:866)</td><td class="num">Course 3: S 87°41'20" W → S 87°14'20" W, minute digits transposed</td><td class="num">0.00 ft, area ✓</td></tr>
+  </table></div>
+  <p>In round 1, nothing closes it, but one card knocks 43 ft down to under 2, and it's a transposition. Apply it, and the finder runs again on what's left. In round 2 the second transposition closes the deed exactly, and the area matches the deed's 2.25 acres. Fix the biggest problem first, then look again.</p>
+  <p>Be stricter with each round. Two plausible typos that close the deed and match the area make a convincing story. Three or four "fixes" that each shave off a little more are more likely to be forcing a bad description to fit.</p>
+
+  <div class="callout"><span class="k">A fix is a hypothesis</span><p>The finder tells you what the deed most likely meant. It doesn't tell you what it says, and it doesn't change it. Before you rely on a fix, check it against the earlier deeds in the chain of title, the recorded plat, the adjoiners' descriptions and the monuments on the ground. A typo that shows up in one deed but not in the deed before it is strong evidence. Note the discrepancy in your report and on the plat. Correcting the record takes a corrective deed or a court. See <a href="boundary-evidence.html" style="color:var(--flame)">Order of evidence for boundaries</a>.</p></div>
+
+  <h2>Getting it out</h2>
+  <p><strong>Copy all</strong> copies the closure, the courses as read, and coordinates for every corner with the point of beginning at N 5,000, E 5,000, ready to paste into a spreadsheet or your CAD software. <strong>Walk it</strong> replays the animation that draws the courses in order, which is a good way to show a client where the description goes wrong.</p>
+  <p>The plotter runs entirely in your browser. The description is never sent anywhere. It's only saved in your browser's own storage, so it's still there when you come back.</p>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="old-surveys.html">How they surveyed it back then →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
