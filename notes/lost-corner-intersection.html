@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reestablishing a Corner by Intersection | Jolly Tiki</title>
+<meta name="description" content="A worked example of computing a missing corner by bearing-bearing, distance-distance and bearing-distance intersection, comparing the results, and judging the strength of the figure.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Boundary</div>
+  <h1>Reestablishing a corner by intersection</h1>
+  <p class="lede">A corner is gone, but you've found the corners on either side of it. Compute where the record puts it three ways, compare them, and learn which ones you can trust.</p>
+
+  <p>This picks up the parcel from <a href="basis-of-bearings.html" style="color:var(--flame)">Rotating to a record basis of bearings</a>. All the math is done in the <a href="../intersect.html" style="color:var(--flame)">Intersections</a> tool.</p>
+
+  <div class="callout"><span class="k">First, is it really lost?</span><p>Computing a position isn't the same as deciding where the corner is. Search first: dig at the computed spot, sweep it with a metal detector, look for old fences, witness trees and anything else that points to the original. If you find the original monument, it controls, wherever it is. See <a href="boundary-evidence.html" style="color:var(--flame)">Order of evidence for boundaries</a>. Everything below is about what to do when the search comes up empty, or about where to start looking.</p></div>
+
+  <h2>The setup</h2>
+  <p>Corners A and C were found. Corner D, the southwest corner, wasn't. After rotating to the deed's basis of bearings, your coordinates are:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Point</th><th>Northing</th><th>Easting</th></tr>
+    <tr><td>A (found)</td><td class="num">5,000.000</td><td class="num">5,000.000</td></tr>
+    <tr><td>C (found)</td><td class="num">4,710.079</td><td class="num">5,421.836</td></tr>
+  </table></div>
+  <p>The two deed calls that touch D, written leaving from the found corners:</p>
+  <div class="tablewrap"><table>
+    <tr><th>From</th><th>Record call to D</th></tr>
+    <tr><td>A</td><td class="num">S 1°48'40" E 310.00</td></tr>
+    <tr><td>C</td><td class="num">S 87°14'20" W 412.50</td></tr>
+  </table></div>
+  <p>The deed writes these lines as D → A and C → D. Reverse a call by swapping N with S and E with W. The angle and distance stay the same.</p>
+
+  <h2>Method 1: Bearing – bearing</h2>
+  <p>Run the record bearing from each found corner and see where they cross. In the tool, pick <strong>Bearing – Bearing</strong>, enter A with <code>S 1-48-40 E</code> and C with <code>S 87-14-20 W</code>:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>Value</th></tr>
+    <tr><td>D</td><td class="num">N 4,690.207  E 5,009.796</td></tr>
+    <tr><td>A → D</td><td class="num">S 1°48'40" E 309.95</td></tr>
+    <tr><td>C → D</td><td class="num">S 87°14'20" W 412.52</td></tr>
+  </table></div>
+  <p>Both bearings match the record exactly, and the distances take up the difference: 0.05 ft short from A and 0.02 ft long from C.</p>
+
+  <h2>Method 2: Distance – distance</h2>
+  <p>Swing the record distance from each found corner and see where the arcs meet. Pick <strong>Distance – Distance</strong>, enter <code>310.00</code> from A and <code>412.50</code> from C. Two arcs cross in two places, so you get two answers:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>Solution A</th><th>Solution B</th></tr>
+    <tr><td>D</td><td class="num">N 4,690.155  E 5,009.817</td><td class="num">N 5,101.872  E 5,292.783</td></tr>
+    <tr><td>A → D</td><td class="num">S 1°48'53" E 310.00</td><td class="num">N 70°48'54" E 310.00</td></tr>
+    <tr><td>C → D</td><td class="num">S 87°13'54" W 412.50</td><td class="num">N 18°13'53" W 412.50</td></tr>
+  </table></div>
+  <p>Solution B lands north of the parcel's north line, outside the parcel entirely, and nowhere near the record bearings. Solution A is the one. The tool's sketch makes the choice obvious, and the bearings confirm it: they're within 13" and 26" of the record.</p>
+
+  <h2>Method 3: Bearing – distance</h2>
+  <p>Hold the bearing from one corner and the distance from the other. Pick <strong>Bearing – Distance</strong>, enter A with <code>S 1-48-40 E</code> and C with <code>412.50</code>:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>Solution A</th><th>Solution B</th></tr>
+    <tr><td>D</td><td class="num">N 4,691.479  E 5,009.756</td><td class="num">N 4,702.607  E 5,009.404</td></tr>
+    <tr><td>A → D</td><td class="num">S 1°48'40" E 308.68</td><td class="num">S 1°48'40" E 297.54</td></tr>
+    <tr><td>C → D</td><td class="num">S 87°24'56" W 412.50</td><td class="num">S 88°57'44" W 412.50</td></tr>
+  </table></div>
+  <p>Two answers only 11 ft apart, and neither within a foot of the other two methods. Something's wrong, and it isn't the math.</p>
+
+  <h2>Strength of figure</h2>
+  <p>An intersection is only as good as the angle the two lines or arcs cross at. When they cross near 90°, a small error in either one moves the point by about that much. When they cross at a shallow angle, a small error slides the point a long way along the other line:</p>
+  <div class="formula">Position error ≈ input error ÷ sin(crossing angle)</div>
+  <ul>
+    <li><strong>Bearing – bearing</strong> crosses at about 89° here, the parcel's corner angle at D. A 10" error in the bearing from C moves D only 0.02 ft.</li>
+    <li><strong>Distance – distance</strong> crosses at about the same angle, since each arc runs at right angles to its own line. A 0.01 ft error in a distance moves D about 0.01 ft.</li>
+    <li><strong>Bearing – distance</strong> is the weak one. The line from A runs south, and the arc around C is also running almost due south where it meets it. They cross at under 1°. A 0.01 ft change in the distance from C moves D <strong>0.70 ft</strong> along the line.</li>
+  </ul>
+  <p>Bearing – distance is strong when the distance runs roughly the same way as the bearing line, so the arc cuts straight across it, as when you hold a bearing from A and a distance from a found corner farther along that same line. Here the distance from C runs at right angles to the bearing line, which is the worst case. Before trusting any intersection, look at the sketch and ask how sharply the two lines cross.</p>
+
+  <h2>Comparing the results</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Method</th><th>Northing</th><th>Easting</th><th>Holds</th></tr>
+    <tr><td>Bearing – bearing</td><td class="num">4,690.207</td><td class="num">5,009.796</td><td>both record bearings</td></tr>
+    <tr><td>Distance – distance</td><td class="num">4,690.155</td><td class="num">5,009.817</td><td>both record distances</td></tr>
+    <tr><td>Record from A (last note)</td><td class="num">4,690.155</td><td class="num">5,009.797</td><td>bearing and distance from A</td></tr>
+  </table></div>
+  <p>The three good answers fall within 0.06 ft of each other. That's a sign the record and the found corners agree, and that any reasonable choice lands in the same place. When they spread by feet instead, the found corners and the record disagree somewhere, and you need to work out why before you set anything.</p>
+  <p>Which one to hold is a boundary decision, not a math one. It depends on what the deed calls for, what the original surveyor most likely measured well, and your state's rules for restoring corners. In the Public Land Survey System, lost corners are restored by proportionate measurement under the BLM Manual, which is its own procedure. Whatever you choose, say what you held on the plat.</p>
+
+  <div class="callout"><span class="k">In the field</span><p>Stake the computed position, then search around it before setting anything. With a strong figure like this one, the original should be within a few tenths if it's still there. If you do set a new monument, tie it to the found corners and note on the plat how its position was computed.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading and Checking a Deed Description | Jolly Tiki</title>
+<meta name="description" content="How to read a metes and bounds description and mapcheck it: point of beginning, calls, old units and curves, plus how to track down a deed that does not close from the error of closure.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Boundary</div>
+  <h1>Reading and checking a deed description</h1>
+  <p class="lede">Pull the courses out of a metes and bounds description, mapcheck it, and when it doesn't close, use the error of closure to find out why.</p>
+
+  <h2>The example deed</h2>
+  <p>A made-up description:</p>
+  <div class="callout"><span class="k">Deed</span><p>Commencing at the northwest corner of Section 12; thence S 0°12'00" E 1,320.00 feet along the west line of said Section 12; thence N 87°14'20" E 40.00 feet to an iron pin on the east right-of-way line of Mill Road, the <strong>Point of Beginning</strong>;</p>
+  <p>thence N 87°14'20" E 412.50 feet to an iron pin;<br>
+  thence S 1°48'40" E 310.00 feet to an iron pin;<br>
+  thence S 87°14'20" W 212.50 feet;<br>
+  thence N 1°48'40" W 105.00 feet;<br>
+  thence S 87°14'20" W 200.00 feet to the east right-of-way line of Mill Road;<br>
+  thence N 1°48'40" W 160.00 feet along said right-of-way line to the Point of Beginning,</p>
+  <p>containing 2.25 acres, more or less.</p></div>
+
+  <h2>Step 1: Take it apart</h2>
+  <ul>
+    <li><strong>Point of commencement vs. point of beginning.</strong> The description starts at a section corner (the point of commencement) and runs two tie courses to the point of beginning. The tie courses only get you there. They aren't part of the boundary, so leave them out of the closure.</li>
+    <li><strong>Each "thence" is one course.</strong> This deed has six. Number them. It's easy to drop one when the description runs across a page break.</li>
+    <li><strong>Bearings point the way you're walking.</strong> Each bearing is the direction of travel from the end of the last course. To walk a course backward, swap N with S and E with W. The angle and distance stay the same.</li>
+    <li><strong>Note the calls to things.</strong> "To an iron pin" and "to the east right-of-way line of Mill Road" are calls to monuments and adjoiners. On the ground they usually outrank the bearing and distance. See <a href="boundary-evidence.html" style="color:var(--flame)">Order of evidence for boundaries</a>.</li>
+    <li><strong>"More or less."</strong> The acreage is the weakest call in the deed. It's still worth checking, since it's an independent check on the courses.</li>
+  </ul>
+
+  <h2>Step 2: Mapcheck it</h2>
+  <p>A mapcheck walks the courses and sees whether they come back to the start. Enter the six courses into the <a href="../traverse.html" style="color:var(--flame)">Traverse Adjustment</a> tool with <strong>Back at the start (loop)</strong> selected. You can also use <a href="/#projects" style="color:var(--flame)">MapCheck</a>, which plots it:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>As written</th></tr>
+    <tr><td>Error of closure</td><td class="num">45.00 ft</td></tr>
+    <tr><td>Direction of error</td><td class="num">S 1°48'40" E</td></tr>
+    <tr><td>Precision</td><td class="num">1:31</td></tr>
+    <tr><td>Area</td><td class="num">2.2178 acres</td></tr>
+  </table></div>
+  <p>A deed computed from a careful survey usually closes within a few hundredths of a foot. Older deeds written from compass-and-chain surveys often miss by a foot or more, which is normal for their day. Missing by 45 ft isn't measurement error. It's a mistake in the writing.</p>
+
+  <h2>Step 3: Read the error</h2>
+  <p>The error of closure has a signature. Different kinds of mistakes leave different marks:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Mistake</th><th>What the error looks like</th></tr>
+    <tr><td>Wrong distance on one course</td><td>Runs parallel to that course. Its size is how far off the distance is.</td></tr>
+    <tr><td>Course written backward</td><td>Runs parallel to that course, at twice its length.</td></tr>
+    <tr><td>Wrong bearing angle on one course</td><td>Runs at right angles to that course. Its size is about distance × error in radians.</td></tr>
+    <tr><td>E and W swapped on one course</td><td>Runs due east or west, at 2 × distance × sin(bearing angle).</td></tr>
+    <tr><td>N and S swapped on one course</td><td>Runs due north or south, at 2 × distance × cos(bearing angle).</td></tr>
+    <tr><td>A course left out</td><td>Same length as the missing course, pointing the opposite way.</td></tr>
+  </table></div>
+  <p>Here the error runs S 1°48'40" E, exactly parallel to the courses on 1°48'40" bearings. So one of those distances is off by 45.00 ft. The tool's direction of error points from where the traverse should end to where it did end. The traverse ended 45 ft south of the start, so a northward course came up 45 ft short.</p>
+
+  <h2>Step 4: Find the culprit</h2>
+  <p>The north-running courses are 105.00 and 160.00. Since the east and west lines are parallel, the north-running distances have to add up to the 310.00 on the east side. They add to 265.00, which is the same 45 ft short. Either one could be wrong on paper, but <code>105.00</code> is <code>150.00</code> with two digits transposed, the most common copying mistake there is. Try it:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Result</th><th>With 150.00</th></tr>
+    <tr><td>Error of closure</td><td class="num">0.00 ft</td></tr>
+    <tr><td>Area</td><td class="num">2.2466 acres</td></tr>
+  </table></div>
+  <p>It closes exactly, and the area now rounds to the deed's 2.25 acres. Two independent checks agree, so 150.00 is almost certainly what the deed meant.</p>
+  <p>For comparison, if the only mistake had been swapping W for E on that course, writing "N 1°48'40" E 150.00", the deed would miss by <code>2 × 150.00 × sin(1°48'40") = 9.48</code> ft, running due east. Different mistake, different signature.</p>
+
+  <div class="callout"><span class="k">Finding it isn't fixing it</span><p>A mapcheck tells you what the deed probably meant. It doesn't change what the deed says. Note the discrepancy in your report and on the plat, show the record call as written, and say what you found on the ground. Fixing the record itself takes a corrective deed or a court, not a surveyor's pencil.</p></div>
+
+  <h2>Old units</h2>
+  <p>Older deeds use units you won't see on a modern plat. Convert before you mapcheck:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Unit</th><th>Feet</th></tr>
+    <tr><td>Chain (Gunter's), 100 links</td><td class="num">66.00</td></tr>
+    <tr><td>Link</td><td class="num">0.66</td></tr>
+    <tr><td>Rod, pole or perch</td><td class="num">16.50</td></tr>
+    <tr><td>Vara (Texas)</td><td class="num">2.7778 (33⅓ in)</td></tr>
+  </table></div>
+  <p>A vara's length depends on the state and the era, so check the local value. A distance like "12.50 chains" is 825.00 ft. "12 chains 50 links" is the same thing.</p>
+
+  <h2>Curves in a description</h2>
+  <p>A curve call usually reads something like: "thence along a curve to the right having a radius of 500.00 feet, a central angle of 12°00'00", an arc length of 104.72 feet, and a chord bearing and distance of N 45°00'00" E 104.53 feet."</p>
+  <ul>
+    <li><strong>For the closure,</strong> enter the curve as its chord: N 45°00'00" E 104.53. The chord gets you to the same point as the arc.</li>
+    <li><strong>Check the curve's own numbers.</strong> Put the radius and central angle into the <a href="../curve.html" style="color:var(--flame)">Circular Curve Solver</a> and make sure the arc length and chord match. A curve whose parts don't agree is a curve with a typo.</li>
+    <li><strong>For the area,</strong> the chord cuts off a sliver between it and the arc. The curve solver's <strong>segment area</strong> is that sliver. Add it if the curve bulges out of the parcel, and subtract it if it bulges in.</li>
+  </ul>
+
+  <h2>Checklist</h2>
+  <ol>
+    <li>Find the point of beginning and set the tie courses aside.</li>
+    <li>Number every course, and check none were lost across a page break.</li>
+    <li>Convert old units and enter curves by their chords.</li>
+    <li>Mapcheck it. Compare the closure to what's normal for the deed's age.</li>
+    <li>If it misses badly, read the direction and size of the error, then test the likely typo.</li>
+    <li>Check the area against the deed, with segment areas for any curves.</li>
+    <li>Compare with the adjoiners' deeds. Shared lines should match, reversed.</li>
+  </ol>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="old-surveys.html">How they surveyed it back then →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
