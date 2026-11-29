@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order of Evidence for Boundaries | Jolly Tiki</title>
+<meta name="description" content="How surveyors weigh conflicting boundary evidence: unwritten rights, senior rights, monuments, adjoiners, bearings and distances, and area, with worked examples and the reasons behind the order.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Boundary</div>
+  <h1>Order of evidence for boundaries</h1>
+  <p class="lede">When the pin, the deed and the fence all disagree, which one wins? There's a well-worn order for weighing boundary evidence, and good reasons behind it.</p>
+
+  <div class="callout"><span class="k">Read this first</span><p>This is general background, not legal advice. Boundary law is state law, and the rules, their order and their exceptions vary from state to state. Courts decide boundaries, not surveyors. A surveyor's job is to gather the evidence, weigh it the way the courts in that state would, and report what was found and why. When the stakes are real, talk to a licensed surveyor and an attorney where the land is.</p></div>
+
+  <h2>The surveyor's job: follow the footsteps</h2>
+  <p>A retracement survey doesn't decide where a line <em>should</em> be. It finds where the line was originally put, and that's where it stays. Justice Thomas Cooley of the Michigan Supreme Court made the point in his 1881 essay <em>The Judicial Functions of Surveyors</em>: the original survey, as actually run on the ground, controls. If an old surveyor's line was 2° off from what the plat says, the line on the ground is still the line. Your job is to follow the original surveyor's footsteps, not to correct them.</p>
+  <p>Every part of the order below serves one goal: finding out what the parties to the original deed meant to convey, as shown on the ground when the deed was made.</p>
+
+  <h2>The usual order</h2>
+  <p>Here's the order as it's most often taught, strongest first:</p>
+  <ol>
+    <li><strong>Unwritten rights.</strong> Adverse possession, acquiescence, agreement and estoppel can move a boundary away from where any deed says it is. These come from how people used and treated the land, not from the paperwork.</li>
+    <li><strong>Senior rights.</strong> When two deeds from the same owner both claim the same strip, the first conveyance usually wins, since the owner had already sold it. Lots created at the same moment, like lots on one subdivision plat, have no seniority over each other.</li>
+    <li><strong>Natural monuments.</strong> Rivers, creeks, lakes, ridges and big rocks named in the description.</li>
+    <li><strong>Artificial monuments.</strong> Pins, stones, posts, marked trees and other things people set, as long as they're original and undisturbed.</li>
+    <li><strong>Adjoiners.</strong> A call for another tract's line, like "to the land of Smith." The line goes to Smith's actual boundary.</li>
+    <li><strong>Courses and distances.</strong> The bearings and lengths in the deed. Courts don't agree on whether direction or distance is stronger. It depends on the state and on which one was likely measured better.</li>
+    <li><strong>Area.</strong> "Containing 3.00 acres, more or less." The weakest call.</li>
+  </ol>
+  <p>Coordinates in a description usually rank with courses and distances or below them, though some states give them more weight. Items 3 through 7 are the order of calls inside a written description. Items 1 and 2 are about whether the description controls at all.</p>
+
+  <h2>Why this order?</h2>
+  <p>The rule underneath it all: <strong>the call least likely to be a mistake wins.</strong></p>
+  <ul>
+    <li>A creek or a set stone is something the parties could see and walk to. Nobody mistakes a creek.</li>
+    <li>Bearings and distances were measured with a compass and chain, often in brush, and copied by hand from field book to deed to deed. Every step was a chance for error. The <a href="old-surveys.html" style="color:var(--flame)">old surveys note</a> covers how rough that work could be.</li>
+    <li>Area is computed from the measurements, so it inherits all their errors, plus the arithmetic. Hardly anyone buying land checks it.</li>
+  </ul>
+  <p>The order is a guide to intent, not an absolute ranking. If a monument call is plainly a mistake, like a call for a pin that couldn't possibly be at that spot, a court can follow the distance instead. The order tells you where the weight usually lies, not how every case comes out.</p>
+
+  <h2>Worked examples</h2>
+  <p>These use the parcel from the <a href="basis-of-bearings.html" style="color:var(--flame)">basis of bearings note</a>. Its north line reads "N 87°14'20" E 412.50 feet to an iron pin."</p>
+
+  <h3>The pin is a little off the distance</h3>
+  <p>You find an iron pin at 412.53 ft. The deed calls for a pin, there's a pin there, and nothing suggests it's been moved. The pin controls. The 0.03 ft is just the difference between two measurements.</p>
+
+  <h3>The pin is a long way off</h3>
+  <p>Now the only pin you can find is at 418.40 ft, with a plastic cap from a surveyor who worked decades after the deed was written. Is it the pin the deed calls for? Look at what it's made of, how old it looks, how deep it is and whether it's bent or leaning. Then check it against the record: is there a later survey that set it, and did that survey hold the original? A monument controls only if it's the <em>original</em>, or a faithful replacement of the original in the same spot. A later pin set in the wrong place is just a pin.</p>
+
+  <h3>The deed calls for a creek</h3>
+  <p>The east line reads "S 1°48'40" E 310.00 feet to the center of Mill Creek," but the creek's center is 22 ft beyond 310.00. The natural monument controls, so the line runs to the creek. Creeks move, though. Gradual movement (accretion and erosion) usually takes the boundary along with it. A sudden change of channel (avulsion) usually doesn't. State law decides which applies.</p>
+
+  <h3>The area comes up short</h3>
+  <p>The deed says "containing 3.00 acres, more or less," and the corners you hold enclose 2.93 acres. Area is the weakest call, so the corners stand and the acreage is just a little off. The exception is a conveyance by quantity, like "the north 3 acres of Lot 7." There, area is the whole description, so it controls.</p>
+
+  <h3>The fence doesn't match</h3>
+  <p>An old fence runs 3 ft north of the line between the found pins. A fence isn't a monument unless a deed calls for it. It may be evidence of where the original line was, though, especially if it's old and has been treated as the line. It may also be the start of an unwritten-rights claim. Locate it, show it on the plat with its distance from the line, and leave the legal question to the people whose job it is.</p>
+
+  <h2>Lost and obliterated corners</h2>
+  <p>In the Public Land Survey System, the BLM's Manual of Surveying Instructions draws a line between two kinds of missing corners. It's a useful idea everywhere:</p>
+  <ul>
+    <li><strong>Obliterated corner:</strong> the monument is gone, but its spot can still be recovered from evidence: accessories like bearing trees, old fences built to it, other records, or testimony from people who knew where it was. Put it back exactly there.</li>
+    <li><strong>Lost corner:</strong> its position can't be recovered beyond reasonable doubt from any evidence. Only then is it reset by measurement, usually <strong>proportionate measurement</strong> between found corners, so the record error is shared along the line.</li>
+  </ul>
+  <p>The order matters: a corner isn't lost until every reasonable search for evidence has failed. Calling a corner lost too soon is one of the most common ways retracements go wrong. In the PLSS, the original government corners are also fixed by federal law (43 U.S.C. § 752). Where they were set is where they are, even if the field notes say otherwise.</p>
+
+  <div class="callout"><span class="k">On the plat</span><p>Show what you found and what you held. Describe each monument (size, material, cap, condition) and say whether you held it, rejected it, or set it, and why. Give the record and measured call side by side. Show fences, walls and other lines of occupation near the boundary with their distances from it. The next surveyor should be able to see exactly what evidence you weighed.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="old-surveys.html">How they surveyed it back then →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

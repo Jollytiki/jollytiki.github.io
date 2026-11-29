@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotating to a Record Basis of Bearings | Jolly Tiki</title>
+<meta name="description" content="A worked example of rotating a survey to a deed basis of bearings: inverse the found monuments, compute the rotation, rotate coordinates and bearings, and check the record.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Boundary</div>
+  <h1>Rotating to a record basis of bearings</h1>
+  <p class="lede">Your measured bearings will never match the deed's exactly. Here's how to find the rotation between them from the monuments you found, apply it, and use it to check the rest of the record.</p>
+
+  <h2>Why they don't match</h2>
+  <p>Every bearing is measured from some north, and the deed's north is rarely yours. An old deed may be on magnetic north as it was the day the compass was read, which has drifted since. A later survey may be on an assumed bearing, or on true north. Yours is probably on State Plane grid north from GNSS, which differs from true north by the <a href="grid-to-ground.html" style="color:var(--flame)">convergence angle</a>. So the whole parcel is turned a little relative to your work. Rotate your survey to the deed's basis and the two can be compared line for line.</p>
+
+  <h2>The example parcel</h2>
+  <p>A made-up deed describes a four-sided parcel clockwise from corner A:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Course</th><th>Record bearing</th><th>Record distance</th></tr>
+    <tr><td>A → B</td><td class="num">N 87°14'20" E</td><td class="num">412.50</td></tr>
+    <tr><td>B → C</td><td class="num">S 1°48'40" E</td><td class="num">310.00</td></tr>
+    <tr><td>C → D</td><td class="num">S 87°14'20" W</td><td class="num">412.50</td></tr>
+    <tr><td>D → A</td><td class="num">N 1°48'40" W</td><td class="num">310.00</td></tr>
+  </table></div>
+  <p>In the field you found iron pins at A, B and C. Nothing was found at D. Your coordinates, on your own basis:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Point</th><th>Northing</th><th>Easting</th></tr>
+    <tr><td>A (found pin)</td><td class="num">5,000.000</td><td class="num">5,000.000</td></tr>
+    <tr><td>B (found pin)</td><td class="num">5,021.820</td><td class="num">5,411.953</td></tr>
+    <tr><td>C (found pin)</td><td class="num">4,712.064</td><td class="num">5,423.193</td></tr>
+  </table></div>
+
+  <h2>Step 1: Inverse the found lines</h2>
+  <p>Use the <a href="../inverse.html" style="color:var(--flame)">Inverse</a> tool on every line that has a found monument at both ends and a record call:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Line</th><th>Measured</th><th>Record</th></tr>
+    <tr><td>A → B</td><td class="num">N 86°58'05" E 412.53</td><td class="num">N 87°14'20" E 412.50</td></tr>
+    <tr><td>B → C</td><td class="num">S 2°04'41" E 309.96</td><td class="num">S 1°48'40" E 310.00</td></tr>
+  </table></div>
+
+  <h2>Step 2: The rotation on each line</h2>
+  <div class="formula">Rotation = record azimuth − measured azimuth</div>
+  <p>A positive rotation turns your survey clockwise onto the record. The <a href="../bearing-angle.html" style="color:var(--flame)">Angle Between Bearings</a> tool does this without converting to azimuths. Pick <strong>Both leave the corner</strong>, put the <em>measured</em> bearing in line 1 and the <em>record</em> bearing in line 2. The <strong>angle right</strong> is the clockwise rotation. If the angle right comes out near 360°, the rotation is counterclockwise, and the angle left is its size.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Line</th><th>Measured azimuth</th><th>Record azimuth</th><th>Rotation</th></tr>
+    <tr><td>A → B</td><td class="num">86°58'05"</td><td class="num">87°14'20"</td><td class="num">+0°16'15"</td></tr>
+    <tr><td>B → C</td><td class="num">177°55'19"</td><td class="num">178°11'20"</td><td class="num">+0°16'01"</td></tr>
+  </table></div>
+  <p>The two lines agree within 14". That's a good sign the pins at A, B and C are all where the deed's surveyor left them, or at least moved together. If one line said 16' and another said 25', something's wrong: a disturbed pin, a pin that isn't the one the deed calls for, or a mistake in the deed. Sort that out before you rotate anything. The <a href="boundary-evidence.html" style="color:var(--flame)">order of evidence</a> note covers how to weigh it.</p>
+
+  <h2>Step 3: Pick the rotation</h2>
+  <p>You have two common choices:</p>
+  <ul>
+    <li><strong>Hold one line.</strong> Use that line's rotation exactly, so its bearing matches the record. Here, holding A → B means rotating 0°16'15". This is the simplest to explain on a plat: "bearings are based on the north line, N 87°14'20" E, per deed."</li>
+    <li><strong>Average them, weighted by length.</strong> Longer lines give a better direction, so weight each rotation by its length: <code>(16'15.1" × 412.53 + 16'01.4" × 309.96) ÷ 722.49 = 0°16'09"</code>. No single line matches the record exactly, but none is far off.</li>
+  </ul>
+  <p>This example uses the weighted average, <strong>+0°16'09"</strong>.</p>
+
+  <h2>Step 4: Rotate the coordinates</h2>
+  <p>Rotate every point about one fixed point. Here that's A, so A keeps its coordinates. With θ the rotation (positive clockwise) and ΔN, ΔE measured from A:</p>
+  <div class="formula">N' = N<sub>A</sub> + ΔN cos θ − ΔE sin θ
+E' = E<sub>A</sub> + ΔN sin θ + ΔE cos θ</div>
+  <div class="tablewrap"><table>
+    <tr><th>Point</th><th>Rotated northing</th><th>Rotated easting</th></tr>
+    <tr><td>A</td><td class="num">5,000.000</td><td class="num">5,000.000</td></tr>
+    <tr><td>B</td><td class="num">5,019.884</td><td class="num">5,412.051</td></tr>
+    <tr><td>C</td><td class="num">4,710.079</td><td class="num">5,421.836</td></tr>
+  </table></div>
+  <p>Inverse again, and compare with the record:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Line</th><th>Rotated</th><th>Record</th><th>Difference</th></tr>
+    <tr><td>A → B</td><td class="num">N 87°14'14" E 412.53</td><td class="num">N 87°14'20" E 412.50</td><td class="num">6", 0.03</td></tr>
+    <tr><td>B → C</td><td class="num">S 1°48'32" E 309.96</td><td class="num">S 1°48'40" E 310.00</td><td class="num">8", 0.04</td></tr>
+  </table></div>
+  <p>Rotation never changes a distance. It only turns the figure.</p>
+
+  <div class="callout"><span class="k">The quadrant trap</span><p>A clockwise rotation makes NE and SW bearings bigger, and NW and SE bearings smaller. Line B → C is SE, so +16'09" took it from S 2°04'41" E down to S 1°48'32" E. A NW line measured at N 2°10'30" W becomes N 1°54'21" W. Rotating by adding the angle to every bearing gets half of them wrong. Do the math in azimuths, then convert back.</p></div>
+
+  <h2>Step 5: Use it to check the record</h2>
+  <p>Now your work and the deed are on the same basis, so you can compute where the record puts the missing corner. From A, the record call D → A reversed is S 1°48'40" E 310.00:</p>
+  <div class="formula">D (record, from A) = N 4,690.155  E 5,009.797</div>
+  <p>Check it against the found pin at C. From D to C inverses N 87°13'54" E 412.52, against the record N 87°14'20" E 412.50. That's 26" and 0.02 ft, a good fit, so the record and the three found pins agree. That doesn't mean you set D there. Where a lost corner goes is a boundary decision, and the evidence note covers it. The computed record position is where you start looking.</p>
+
+  <h2>What about distances?</h2>
+  <p>Compare measured and record distances too, but don't scale to them by reflex. Here A → B is 0.03 long and B → C is 0.04 short. The errors go both ways, so there's no pattern, just ordinary measurement error. If every line came out long by the same proportion, that might be an old chain that had stretched, or a mix of <a href="grid-to-ground.html" style="color:var(--flame)">grid and ground</a> distances. Find out which before you correct for it.</p>
+
+  <div class="callout"><span class="k">On the plat</span><p>State the basis of bearings, the record it comes from, and how you got there. For example: "Bearings are rotated 0°16'09" clockwise from NAD 83 Colorado Central grid to the record basis of Deed Book 123, Page 456, using found monuments at A, B and C." List each record and measured call side by side so the next surveyor can follow your work.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
