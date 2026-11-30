@@ -45,7 +45,7 @@ def policy_for(html):
 
 def main():
     check = '--check' in sys.argv
-    files = subprocess.run(['git', 'ls-files', '*.html'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    files = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.html'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     stale = []
     for name in files:
         path = ROOT / name

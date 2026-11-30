@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cbOvA4vsRonuVPf21s2v1iAQk2TEsaXBEOXRSLLi0BE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-16VtKrWC3pIQ6ICh3uIQQ7prYiWG+Ax4JYw5M6rjp3k=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State Plane &amp; UTM Converter — Grid to Latitude/Longitude | Jolly Tiki</title>
 <meta name="description" content="Free coordinate converter for surveyors: NAD83 State Plane (all zones) and UTM to latitude and longitude and back, in US survey feet, international feet or meters, with the grid scale factor and convergence angle.">
@@ -180,7 +180,7 @@
     <p><b>Datum.</b> Everything here is on the GRS80 ellipsoid, which NAD83 uses. This converts between grid and geographic coordinates on the same datum. It doesn't shift between datums (NAD83 to WGS84, or NAD27), which can move a point a meter or more.</p>
     <p>The <b>grid scale factor</b> is grid distance divided by ellipsoid distance at the point. The <b>convergence angle</b> is the angle between grid north and true north. Geodetic azimuth = grid azimuth + convergence. For a worked example that turns these into a grid-to-ground combined factor, see <a href="notes/grid-to-ground.html">Grid to ground, step by step</a>. To see grid, true and magnetic north side by side, try <a href="compass.html">Three Norths</a>.</p>
     <p>Latitude and longitude can be decimal degrees or DMS, with a sign or a letter: <code>-76.612</code>, <code>76 36 43.2 W</code>, <code>76°36'43.2"W</code>.</p>
-    <p><b>Bulk files</b> are read one point per line, in the column order you pick (P = point, N = northing, E = easting, Z = elevation, D = description). Elevation and description are optional, and the description can contain spaces or quoted commas. DMS latitudes and longitudes need a comma- or tab-separated file, because spaces would split them. The download is a CSV with grid, decimal and DMS coordinates, scale factor and convergence for every point, and a Note column flags any point that falls outside the zone. The file never leaves your computer.</p>
+    <p><b>Bulk files</b> are read one point per line, in the column order you pick (P = point, N = northing, E = easting, Z = elevation, D = description). Elevation and description are optional, and the description can contain spaces or quoted commas. DMS latitudes and longitudes need a comma- or tab-separated file, because spaces would split them. The download is a CSV with grid, decimal and DMS coordinates, scale factor and convergence for every point, and a Note column flags any point that falls outside the zone. The file never leaves your computer. For a worked example and fixes for skipped lines, see <a href="notes/point-files.html">Working with point files</a>.</p>
   </div>
 
   <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
@@ -546,6 +546,9 @@ function bulkConvert(text, Z, dir, order, isUtm) {
     if (dir === 'grid') {
       const N = toNum(get('N')), E = toNum(get('E'));
       if (!isFinite(N) || !isFinite(E)) return skip('Northing and easting have to be numbers.');
+      // "512,407.316" unquoted in a comma-separated file splits into 512 and 407.316. No real grid coordinate is that small.
+      if (delim === ',' && (Math.abs(N) < 10000 || Math.abs(E) < 10000) && /(^|,)\s*\d{1,3}(,\d{3})+(\.\d+)?\s*(,|$)/.test(line))
+        return skip('Looks like thousands commas split the coordinates into extra columns. Take the commas out, or put the numbers in quotes.');
       const g = gridToGeo(Z.proj, N * Z.unit, E * Z.unit);
       Object.assign(r, { n: N, e: E, lat: g.lat, lon: g.lon });
     } else {
@@ -555,17 +558,23 @@ function bulkConvert(text, Z, dir, order, isUtm) {
       if (a.empty || b.empty || a.error || b.error) return skip(a.empty || b.empty ? 'Missing latitude or longitude.' : 'Latitude: ' + (a.error || '') + (b.error ? ' Longitude: ' + b.error : ''));
       const g = geoToGrid(Z.proj, a.deg, b.deg);
       Object.assign(r, { lat: a.deg, lon: b.deg, n: g.n / Z.unit, e: g.e / Z.unit });
-      if (!isUtm && b.deg > 0) r.note = 'Longitude is east of Greenwich. US longitudes are negative or end in W.';
+      if (!isUtm && b.deg > 0 && b.deg < 170) r.note = 'Longitude is east of Greenwich. US longitudes are negative or end in W.';
     }
     if (![r.lat, r.lon, r.n, r.e].every(isFinite)) return skip('Too far outside the zone to convert.');
     const dLon = Math.abs(((r.lon - Z.proj.lon0 + 540) % 360) - 180);
-    if (!r.note && dLon > (isUtm ? 3.5 : 6)) r.note = 'Outside the zone (' + dLon.toFixed(1) + '° from its central meridian).';
     const sc = scaleAndConvergence(Z.proj, r.lat, r.lon);
     r.k = sc.k; r.gamma = sc.gamma;
+    if (!r.note && dLon > (isUtm ? 3.5 : spcsMeridianLimit(Z.proj))) r.note = 'Outside the zone (' + dLon.toFixed(1) + '° from its central meridian).';
+    if (!r.note && !isUtm && Math.abs(sc.k - 1) > SPCS_K_LIMIT) r.note = 'Scale factor ' + sc.k.toFixed(5) + ' is far from 1, so this point is likely outside the zone. Check the zone, and that northing and easting aren\'t swapped.';
     out.rows.push(r);
   });
   return out;
 }
+// Out-of-zone checks. State Plane zones are designed to keep the scale factor within about 1:10,000 of 1; the worst
+// real in-zone value is southern Montana at 1.00044, so 1:1,667 means the point isn't in the zone. Lambert zones can
+// run a long way east and west (Attu is 11.1° from Alaska zone 10's central meridian), Transverse Mercator zones can't.
+const SPCS_K_LIMIT = 0.0006;
+function spcsMeridianLimit(proj) { return proj.method === 'lcc' ? 12 : 6; }
 function csvCell(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function bulkCsv(res, unitName) {
   const head = ['Point', 'Northing (' + unitName + ')', 'Easting (' + unitName + ')', 'Elevation', 'Latitude NAD83', 'Longitude NAD83',
@@ -625,7 +634,7 @@ if (typeof document !== 'undefined') {
       if (a.warn || b.warn) warns.push(a.warn || b.warn);
       if (!errs.length && !a.empty && !b.empty) {
         lat = a.deg; lon = b.deg;
-        if (system === 'spcs' && lon > 0) warns.push('That longitude is east of Greenwich. US longitudes are negative or end in W.');
+        if (system === 'spcs' && lon > 0 && lon < 170) warns.push('That longitude is east of Greenwich. US longitudes are negative or end in W.');
         const g = geoToGrid(Z.proj, lat, lon); N = g.n / Z.unit; E = g.e / Z.unit;
       }
     }
@@ -639,9 +648,9 @@ if (typeof document !== 'undefined') {
     // How far from the zone's center of longitude, as a sanity check
     const dLon = Math.abs(((lon - Z.proj.lon0 + 540) % 360) - 180);
     if (system === 'utm' && dLon > 3.5) warns.push('That point is ' + dLon.toFixed(1) + '° from the zone\'s central meridian, outside the zone. Try "Zone from longitude".');
-    if (system === 'spcs' && dLon > 6) warns.push('That point looks well outside this zone. Check the zone and the coordinates.');
-    showMsg('warn', warns[0]);
     const sc = scaleAndConvergence(Z.proj, lat, lon);
+    if (system === 'spcs' && (dLon > spcsMeridianLimit(Z.proj) || Math.abs(sc.k - 1) > SPCS_K_LIMIT)) warns.push('That point looks well outside this zone (scale factor ' + sc.k.toFixed(5) + '). Check the zone, and that northing and easting aren\'t swapped.');
+    showMsg('warn', warns[0]);
     const dp = 3;
     const gamma = sc.gamma;
     const gridRows = [

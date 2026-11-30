@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M6zLAIivTVMpEoUudkxZ1DNtwihwWHGf6MuDkBRrXFE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Working with Point Files: Bulk State Plane Conversion and More | Jolly Tiki</title>
+<meta name="description" content="How to feed point files to the Jolly Tiki tools: bulk State Plane and UTM conversion to latitude and longitude, plus loading points, courses and level notes from .txt or .csv files, and what to do when lines get skipped.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  article a { color: var(--flame); }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Tools</div>
+  <h1>Working with point files</h1>
+  <p class="lede">Convert a whole job from State Plane to latitude and longitude in one go, or load points, courses and level notes from a file instead of typing them. Here's what each tool expects, and what to do when a line gets skipped.</p>
+
+  <h2>Which tools take a file</h2>
+  <p>Five tools have an <strong>Open a file</strong> button. You can also drag a file onto them. Every one reads plain text: <code>.txt</code>, <code>.csv</code> or anything else your software writes as text.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Tool</th><th>What the file holds</th><th>What you get</th></tr>
+    <tr><td><a href="../coords.html">State Plane &amp; UTM</a></td><td>Points, either grid (N, E) or latitude and longitude</td><td>A CSV with every point converted, plus scale factor and convergence</td></tr>
+    <tr><td><a href="../area.html">Area</a></td><td>Boundary points in order</td><td>Area, perimeter and courses</td></tr>
+    <tr><td><a href="../traverse.html">Traverse</a></td><td>Courses: a bearing and a distance on each line</td><td>Closure, precision and Compass-rule coordinates</td></tr>
+    <tr><td><a href="../levels.html">Levels</a></td><td>Level notes: point, backsight, foresight</td><td>Elevations, the arithmetic check and the adjustment</td></tr>
+    <tr><td><a href="../deed-plotter.html">Deed Plotter</a></td><td>A deed description</td><td>The plot, the mapcheck and the typo finder</td></tr>
+  </table></div>
+  <p>Everything runs in your browser. The file is read on your computer and never uploaded anywhere.</p>
+
+  <h2>Getting a clean file out</h2>
+  <p>Commas, tabs, semicolons and spaces all work as separators, and a header line at the top is skipped. Lines starting with <code>#</code> are ignored. What matters most is the column order, which you pick in the tool.</p>
+  <ul>
+    <li><strong>Civil 3D:</strong> Points → Export Points, with the <em>PNEZD (comma delimited)</em> format. That's point, northing, easting, elevation, description, which is the default order everywhere here.</li>
+    <li><strong>Data collectors:</strong> export the job's points as CSV or text in PNEZD order. Check whether yours writes PNEZD or PENZD; both are offered.</li>
+    <li><strong>Excel:</strong> File → Save As → <em>CSV UTF-8</em>. Excel writes numbers the way the cells <em>display</em> them, so a coordinate column formatted to two decimals saves rounded to two decimals. Format the columns to three decimals first. Excel also strips leading zeros from point numbers like <code>0101</code> unless the column is formatted as text.</li>
+    <li><strong>PDFs, Word and Excel files</strong> can't be read directly. The tools spot them and ask for a text or CSV file instead.</li>
+  </ul>
+
+  <h2>Worked example: converting a job to latitude and longitude</h2>
+  <p>Here's a small point file in Maryland State Plane, US survey feet. It has a header, a description with a comma in it, and two problems planted on purpose.</p>
+  <div class="formula">Point,Northing,Easting,Elevation,Description
+101,512407.316,1388215.904,48.27,IR&amp;C SET
+102,512688.950,1388540.112,51.03,MAG NAIL
+103,512301.477,1388902.635,44.86,"IPF, BENT"
+104,1388215.904,512407.316,48.27,CHECK SHOT
+105,5l2410.020,1388219.551,48.31,TRAV</div>
+  <h3>Step 1: Set up the converter</h3>
+  <p>In <a href="../coords.html">State Plane &amp; UTM</a>, pick the system, zone and units at the top: <strong>State Plane</strong>, <strong>Maryland</strong>, <strong>US survey feet</strong>. Pick the direction, <strong>Grid → latitude/longitude</strong>. The bulk panel below uses all of those settings. Set its column order to <strong>P, N, E, Z, D (PNEZD)</strong>.</p>
+  <h3>Step 2: Open the file</h3>
+  <p>Click <strong>Open a file</strong> in the bulk panel, or drop the file on it. It's converted right away, and the summary says:</p>
+  <div class="formula">4 points converted (comma-separated, US survey ft to NAD83 lat/lon,
+Maryland (EPSG 26985)). Skipped the header line. 1 flagged in the Note column.
+
+1 line couldn't be read:
+Line 6: Northing and easting have to be numbers.  (105,5l2410.020,…)</div>
+  <p>Line 6 has a lowercase letter <code>l</code> standing in for the digit 1, a classic typo or scanning slip. Lines like that are listed by number and left out. Nothing gets guessed. Fix the line in the file and open it again.</p>
+  <h3>Step 3: Read the Note column</h3>
+  <p>Point 104 converted, but it's flagged:</p>
+  <div class="formula">Scale factor 1.00096 is far from 1, so this point is likely outside the zone.
+Check the zone, and that northing and easting aren't swapped.</div>
+  <p>Its northing and easting are swapped, which puts it in western Pennsylvania. State Plane zones are designed to keep the grid scale factor within about 1 part in 10,000 of 1, so a point whose scale factor is that far off isn't in the zone. The note also catches a wrong zone, and lat/lon files with a longitude missing its minus sign.</p>
+  <h3>Step 4: Download</h3>
+  <p><strong>Download CSV</strong> saves every point. The preview shows the first 25. Here's point 101 as it comes out:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Column</th><th>Point 101</th></tr>
+    <tr><td>Point, Northing, Easting, Elevation</td><td class="num">101, 512407.316, 1388215.904, 48.27</td></tr>
+    <tr><td>Latitude NAD83, Longitude NAD83</td><td class="num">39.073343992, -76.732713907</td></tr>
+    <tr><td>Latitude DMS, Longitude DMS</td><td class="num">39°04'24.03837" N, 76°43'57.77007" W</td></tr>
+    <tr><td>Grid scale factor</td><td class="num">0.99995577</td></tr>
+    <tr><td>Convergence</td><td class="num">0°10'03.93"</td></tr>
+    <tr><td>Description, Note</td><td class="num">IR&amp;C SET</td></tr>
+  </table></div>
+  <p>Decimal degrees come out to nine places, about a hundredth of a foot, and DMS to five decimal places of a second. The scale factor and convergence are there for <a href="grid-to-ground.html">grid to ground work</a> and for turning grid bearings into geodetic ones. <strong>Copy CSV</strong> puts the same thing on the clipboard to paste into a spreadsheet.</p>
+
+  <div class="callout"><span class="k">Check the units first</span><p>US survey feet and international feet differ by 2 parts per million. That sounds like nothing, but State Plane coordinates are in the hundreds of thousands or millions. Convert point 101 as international feet instead and it lands <strong>2.95 ft</strong> away, with no error and nothing looking wrong. Maryland, like most states, uses US survey feet for existing coordinates. Arizona, Michigan, Montana, Oregon and South Carolina use international feet. When in doubt, check against a control point with published coordinates.</p></div>
+
+  <h3>Going the other way</h3>
+  <p>Switch the direction to <strong>Latitude/longitude → grid</strong> and the column order changes to <strong>P, Lat, Lon, Z, D</strong>. Latitudes and longitudes can be decimal degrees (<code>39.073343992, -76.732713907</code>) or DMS (<code>39 04 24.038 N</code>, <code>39°04'24.038"N</code>). DMS has to be in a comma- or tab-separated file, because spaces would split it into pieces. A space-separated file with DMS has every line skipped with a message saying so.</p>
+  <p>The conversion stays on NAD83. It doesn't shift to WGS84, which can be a meter or more different. If your latitudes came from a handheld GPS or a phone, they're WGS84, so expect that much difference.</p>
+
+  <h2>Area, Traverse and Levels</h2>
+  <h3>Area</h3>
+  <p>A file goes straight into the points box, the same as pasting it. Use the same PNEZD or PENZD export, with the boundary points in order around the parcel. Pick the column order under the box. If the last point repeats the first, it's counted once.</p>
+  <h3>Traverse</h3>
+  <p>One course per line, bearing and then distance. A point number in front is ignored, and so is <code>ft</code> or <code>feet</code> after the distance:</p>
+  <div class="formula">N 45-30-15 E, 250.00
+2, S 10 20 30 E, 100.50
+N 87°14'20" W 412.50 feet</div>
+  <p>The file replaces the courses in the table. The start point and any closing coordinates stay as you set them.</p>
+  <h3>Levels</h3>
+  <p>One setup per line: point, backsight, foresight. Leave a reading blank in a comma or tab file. In a space-separated file, write <code>-</code> for a blank one, because otherwise there's no way to tell which reading is missing:</p>
+  <div class="formula">BM-1, 4.52,
+TP1, 5.10, 3.21
+Floor slab, , 6.02
+BM-1, , 7.32</div>
+  <p>Point names can have spaces, like <code>Floor slab</code>. Set the benchmark elevation in the tool.</p>
+
+  <h2>When something goes wrong</h2>
+  <div class="tablewrap"><table>
+    <tr><th>What you see</th><th>Usual cause</th><th>Fix</th></tr>
+    <tr><td>Line skipped: northing and easting have to be numbers</td><td>A letter in a number (<code>l</code> for 1, <code>O</code> for 0)</td><td>Fix the character and open the file again.</td></tr>
+    <tr><td>Line skipped: thousands commas split the coordinates</td><td>Numbers written like <code>1,397,322.568</code> in a comma-separated file, so each comma starts a new column</td><td>Take the thousands commas out, or put the numbers in quotes.</td></tr>
+    <tr><td>Every point flagged as outside the zone</td><td>Wrong zone, or the columns are in PENZD order but read as PNEZD</td><td>Check the zone and the column order.</td></tr>
+    <tr><td>One point flagged</td><td>That point's northing and easting swapped, or a dropped digit</td><td>Check that line against the field data.</td></tr>
+    <tr><td>Points land a few feet off</td><td>US survey feet versus international feet</td><td>Switch the units and compare against a known point.</td></tr>
+    <tr><td>Longitude east of Greenwich</td><td>The minus sign or W is missing</td><td>Make US longitudes negative or add W.</td></tr>
+    <tr><td>Isn't a plain text file</td><td>A PDF, Word or Excel file</td><td>Save or export it as CSV and open that.</td></tr>
+    <tr><td>Nothing converted, "skipped the header line"</td><td>A one-line file, so its only line was taken as a header</td><td>Add a header line above the point.</td></tr>
+  </table></div>
+  <p>Whatever the tool, check one or two points by hand against known values before you trust a whole file, especially the first time you use a new export.</p>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="three-norths.html">True, grid and magnetic north →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
