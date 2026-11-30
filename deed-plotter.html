@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OxLD6o6YdY6yonPtpFjdZ1PVkZpZvKo/pjj5Y3V3nXE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Q5huK+abgcve5jr/DQ6B251M65eAT36SKt9hpMEz9hU=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deed Plotter &amp; Typo Finder | Jolly Tiki</title>
 <meta name="description" content="Free deed plotter for surveyors: paste a metes and bounds description to plot it, mapcheck the closure and area, and find the typo when it does not close.">
@@ -73,6 +73,8 @@
   .deedbox { width: 100%; min-height: 12rem; resize: vertical; padding: .7rem .8rem; border-radius: 8px; border: 1px solid var(--line);
     background: var(--deep); color: var(--sand); font-family: "JetBrains Mono", monospace; font-size: .9rem; line-height: 1.55; }
   .deedbox:focus { outline: 2px solid var(--torch); outline-offset: 1px; }
+  .deedbox.drop { border-color: var(--flame); border-style: dashed; }
+  .examples .openfile { margin-left: auto; color: var(--sand); }
   .examples { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 1rem; align-items: center; }
   .examples span { color: var(--muted); font-size: .85rem; margin-right: .2rem; }
   .examples button { padding: .2rem .7rem; font-size: .85rem; font-weight: 500; color: var(--muted); }
@@ -160,6 +162,8 @@
       <button type="button" data-ex="swap">Swapped letter</button>
       <button type="button" data-ex="old">Old compass deed</button>
       <button type="button" data-ex="curve">Lot with a curve</button>
+      <button type="button" id="openFile" class="openfile" title="Or drop a text file on the box">Open a text file…</button>
+      <input type="file" id="deedFile" accept=".txt,.text,.md,.csv,text/plain" hidden>
     </div>
     <div class="opts">
       <div>
@@ -1046,7 +1050,26 @@ if (typeof document !== 'undefined') {
   }
   box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { tieOverride = {}; $('flash').style.display = 'none'; calc(); }, 180); });
   ['units', 'vara', 'dp', 'sp'].forEach(id => $(id).addEventListener('input', calc));
-  document.querySelectorAll('.examples button').forEach(b => b.onclick = () => load(DEED_EXAMPLES[b.dataset.ex], true));
+  document.querySelectorAll('.examples button[data-ex]').forEach(b => b.onclick = () => load(DEED_EXAMPLES[b.dataset.ex], true));
+  // Open or drop a text file. PDFs and Word files are binary, so ask for the text instead of plotting garbage.
+  function readFile(file) {
+    if (!file) return;
+    file.text().then(t => {
+      const head = t.slice(0, 2000);
+      if (/^%PDF|^PK\u0003\u0004|^ÐÏ\u0011à/.test(t) || /\u0000/.test(head) || (head.match(/�/g) || []).length > 20) {
+        const f = $('flash');
+        f.textContent = file.name + " isn't a plain text file (it looks like a PDF or Word document). Open it, copy the description, and paste it into the box.";
+        f.style.display = 'block';
+        return;
+      }
+      load(t.replace(/^﻿/, ''), true);
+    });
+  }
+  $('openFile').onclick = () => $('deedFile').click();
+  $('deedFile').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => box.addEventListener(ev, e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); box.classList.add('drop'); } }));
+  box.addEventListener('dragleave', () => box.classList.remove('drop'));
+  box.addEventListener('drop', e => { box.classList.remove('drop'); if (e.dataTransfer.files.length) { e.preventDefault(); readFile(e.dataTransfer.files[0]); } });
   $('walk').onclick = walk;
   $('undo').onclick = () => { if (!undo.length) return; box.value = undo.pop(); $('undo').disabled = !undo.length; $('flash').style.display = 'none'; calc(); walk(); };
   $('clear').onclick = () => { load('', false); box.focus(); };
