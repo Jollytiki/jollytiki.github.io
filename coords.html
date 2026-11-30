@@ -75,6 +75,21 @@
   .fields.utm { grid-template-columns: 1fr 1fr auto; align-items: end; display: none; }
   .fields.io { grid-template-columns: 1fr 1fr; }
   .io-geo { display: none; }
+  .bulk { margin-top: 1.25rem; }
+  .bulk code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .bulk input[type=file] { padding: .45rem .5rem; font-family: inherit; font-size: .9rem; }
+  textarea { width: 100%; min-height: 8rem; padding: .6rem .7rem; border-radius: 8px; border: 1px solid var(--line); resize: vertical;
+    background: var(--deep); color: var(--sand); font-family: "JetBrains Mono", monospace; font-size: .9rem; line-height: 1.4; }
+  textarea:focus { outline: 2px solid var(--torch); outline-offset: 1px; }
+  textarea.drop { border-color: var(--flame); border-style: dashed; }
+  .bulk .warn { white-space: pre-line; font-weight: 400; }
+  .bulkprev { overflow-x: auto; margin-top: .8rem; }
+  .bulkprev table { font-size: .82rem; }
+  .bulkprev th { text-align: left; color: var(--muted); font-weight: 600; padding: .3rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .bulkprev td, .bulkprev td:first-child, .bulkprev td:last-child { color: var(--sand); text-align: left; cursor: default; padding: .3rem .5rem;
+    font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .bulkprev td:last-child:hover { color: var(--sand); }
+  .bulkprev td.note { color: var(--torch); font-family: "Karla", sans-serif; }
   @media (max-width: 680px) { .fields.sys, .fields.io, .results { grid-template-columns: 1fr; } }
 </style>
 <script src="js/spcs-zones.js"></script></head>
@@ -137,6 +152,26 @@
     <div class="big"><div class="k">Geographic (NAD83)</div><table id="outGeo"></table></div>
   </div>
 
+  <div class="panel bulk" id="bulk">
+    <h2>Bulk convert a file</h2>
+    <p class="info" style="margin:0 0 .9rem">Converts a whole point file using the system, zone, units and direction picked above. Open or drop a <code>.txt</code> or <code>.csv</code>, or paste the points. Commas, tabs, semicolons or spaces all work, and a header line is skipped.</p>
+    <div class="fields io">
+      <div><label for="border">Column order</label><select id="border"></select></div>
+      <div><label for="bfile">Point file</label><input id="bfile" type="file" accept=".txt,.csv,.tsv,.pnezd,.penzd,text/plain,text/csv"></div>
+    </div>
+    <label for="btext">Points</label>
+    <textarea id="btext" spellcheck="false" autocomplete="off" placeholder="1,596789.125,1432598.780,101.5,IPF&#10;2,596000.000,1432000.000,98.2,REBAR"></textarea>
+    <div class="actions" style="margin-top:.8rem">
+      <button id="bdown" type="button">Download CSV</button>
+      <button id="bcopy" type="button">Copy CSV</button>
+      <button id="bclear" type="button">Clear</button>
+      <span class="copied" id="bcopied">Copied!</span>
+    </div>
+    <div class="info" id="bsum"></div>
+    <div class="warn" id="bskip"></div>
+    <div class="bulkprev" id="bprev"></div>
+  </div>
+
   <div class="how">
     <h2>How it works</h2>
     <p><b>State Plane</b> zones use Lambert Conformal Conic or Transverse Mercator, with the parameters for all 122 NAD83 zones taken from the EPSG database. Every zone is tested to within a millimeter of PROJ. Alaska zone 1 uses an Oblique Mercator projection, which isn't supported, so it's listed but can't be picked.</p>
@@ -144,6 +179,7 @@
     <p><b>Datum.</b> Everything here is on the GRS80 ellipsoid, which NAD83 uses. This converts between grid and geographic coordinates on the same datum. It doesn't shift between datums (NAD83 to WGS84, or NAD27), which can move a point a meter or more.</p>
     <p>The <b>grid scale factor</b> is grid distance divided by ellipsoid distance at the point. The <b>convergence angle</b> is the angle between grid north and true north. Geodetic azimuth = grid azimuth + convergence. For a worked example that turns these into a grid-to-ground combined factor, see <a href="notes/grid-to-ground.html">Grid to ground, step by step</a>. To see grid, true and magnetic north side by side, try <a href="compass.html">Three Norths</a>.</p>
     <p>Latitude and longitude can be decimal degrees or DMS, with a sign or a letter: <code>-76.612</code>, <code>76 36 43.2 W</code>, <code>76°36'43.2"W</code>.</p>
+    <p><b>Bulk files</b> are read one point per line, in the column order you pick (P = point, N = northing, E = easting, Z = elevation, D = description). Elevation and description are optional, and the description can contain spaces or quoted commas. DMS latitudes and longitudes need a comma- or tab-separated file, because spaces would split them. The download is a CSV with grid, decimal and DMS coordinates, scale factor and convergence for every point, and a Note column flags any point that falls outside the zone. The file never leaves your computer.</p>
   </div>
 
   <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
@@ -460,6 +496,86 @@ function fmtLL(v, isLat) {
   return dms(Math.abs(v), 5) + ' ' + letter;
 }
 
+// ===== BULK START =====
+// Column orders a point file can use. P = point, N/E = grid, LAT/LON = geographic, Z = elevation, D = description.
+const BULK_ORDERS = {
+  grid: { PNEZD: ['P', 'N', 'E', 'Z', 'D'], PENZD: ['P', 'E', 'N', 'Z', 'D'], NE: ['N', 'E'], EN: ['E', 'N'] },
+  geo: { PLLZD: ['P', 'LAT', 'LON', 'Z', 'D'], PLOLZD: ['P', 'LON', 'LAT', 'Z', 'D'], LL: ['LAT', 'LON'], LOL: ['LON', 'LAT'] }
+};
+// Split one CSV line, honoring "quoted, fields"
+function splitCsv(line, delim) {
+  const out = []; let f = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"' && f.trim() === '') { q = true; f = ''; }
+    else if (c === delim) { out.push(f.trim()); f = ''; }
+    else f += c;
+  }
+  out.push(f.trim());
+  return out;
+}
+function bulkDelim(lines) {
+  const s = lines.slice(0, 50).join('\n');
+  if (s.includes('\t')) return '\t';
+  if (s.includes(',')) return ',';
+  if (s.includes(';')) return ';';
+  return ' ';
+}
+// text: file contents. Z: { proj, unit (m per grid unit) }. dir: 'grid' | 'geo'. order: key of BULK_ORDERS[dir].
+// Returns { rows: [{ p, n, e, z, d, lat, lon, k, gamma, note }], skipped: [{ line, text, why }], header, delim }
+function bulkConvert(text, Z, dir, order, isUtm) {
+  const cols = BULK_ORDERS[dir][order];
+  const lines = String(text).replace(/^﻿/, '').split(/\r\n|\r|\n/);
+  const delim = bulkDelim(lines);
+  const out = { rows: [], skipped: [], header: null, delim };
+  let auto = 0, seen = false;
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || line[0] === '#') return;
+    const first = !seen; seen = true;
+    let f = delim === ' ' ? line.split(/\s+/) : splitCsv(line, delim);
+    // The description takes whatever is left over
+    const di = cols.indexOf('D');
+    if (di >= 0 && f.length > cols.length) f = f.slice(0, di).concat([f.slice(di).join(delim === ' ' ? ' ' : ', ')]);
+    const get = c => { const j = cols.indexOf(c); return j >= 0 && j < f.length ? f[j] : ''; };
+    const skip = why => { if (first && !out.rows.length) out.header = line; else out.skipped.push({ line: i + 1, text: line, why }); };
+    const r = { p: get('P') || String(++auto), z: get('Z'), d: get('D'), note: '' };
+    if (r.z !== '' && Number.isNaN(toNum(r.z))) { r.d = [r.z, r.d].filter(Boolean).join(' '); r.z = ''; }
+    if (dir === 'grid') {
+      const N = toNum(get('N')), E = toNum(get('E'));
+      if (!isFinite(N) || !isFinite(E)) return skip('Northing and easting have to be numbers.');
+      const g = gridToGeo(Z.proj, N * Z.unit, E * Z.unit);
+      Object.assign(r, { n: N, e: E, lat: g.lat, lon: g.lon });
+    } else {
+      if (delim === ' ' && (/[°'"]|\s[NSEW]\b/i.test(line) || /^[-+]?\d+$/.test(get('LAT')) || /^[-+]?\d+$/.test(get('LON'))))
+        return skip('Latitude and longitude in a space-separated file have to be decimal degrees. Use a comma- or tab-separated file for DMS.');
+      const a = parseLatLon(get('LAT'), true), b = parseLatLon(get('LON'), false);
+      if (a.empty || b.empty || a.error || b.error) return skip(a.empty || b.empty ? 'Missing latitude or longitude.' : 'Latitude: ' + (a.error || '') + (b.error ? ' Longitude: ' + b.error : ''));
+      const g = geoToGrid(Z.proj, a.deg, b.deg);
+      Object.assign(r, { lat: a.deg, lon: b.deg, n: g.n / Z.unit, e: g.e / Z.unit });
+      if (!isUtm && b.deg > 0) r.note = 'Longitude is east of Greenwich. US longitudes are negative or end in W.';
+    }
+    if (![r.lat, r.lon, r.n, r.e].every(isFinite)) return skip('Too far outside the zone to convert.');
+    const dLon = Math.abs(((r.lon - Z.proj.lon0 + 540) % 360) - 180);
+    if (!r.note && dLon > (isUtm ? 3.5 : 6)) r.note = 'Outside the zone (' + dLon.toFixed(1) + '° from its central meridian).';
+    const sc = scaleAndConvergence(Z.proj, r.lat, r.lon);
+    r.k = sc.k; r.gamma = sc.gamma;
+    out.rows.push(r);
+  });
+  return out;
+}
+function csvCell(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function bulkCsv(res, unitName) {
+  const head = ['Point', 'Northing (' + unitName + ')', 'Easting (' + unitName + ')', 'Elevation', 'Latitude NAD83', 'Longitude NAD83',
+    'Latitude DMS NAD83', 'Longitude DMS NAD83', 'Grid scale factor', 'Convergence', 'Description', 'Note'];
+  return [head].concat(res.rows.map(r => [r.p, r.n.toFixed(3), r.e.toFixed(3), r.z, r.lat.toFixed(9), r.lon.toFixed(9),
+    fmtLL(r.lat, true), fmtLL(r.lon, false), r.k.toFixed(8), (r.gamma < 0 ? '-' : '') + dms(Math.abs(r.gamma), 2), r.d, r.note]))
+    .map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+// ===== BULK END =====
+if (typeof module !== 'undefined') module.exports = { bulkConvert, bulkCsv, splitCsv, gridToGeo, geoToGrid, utmZone, UNIT };
+
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   let system = 'spcs', dir = 'grid', lastText = '';
@@ -558,6 +674,68 @@ if (typeof document !== 'undefined') {
     if (lat !== undefined) $('hemi').value = lat < 0 ? 'S' : 'N';
     calc();
   };
+  // ----- Bulk file conversion -----
+  const ORDER_LABELS = {
+    PNEZD: 'P, N, E, Z, D (PNEZD)', PENZD: 'P, E, N, Z, D (PENZD)', NE: 'N, E only', EN: 'E, N only',
+    PLLZD: 'P, Lat, Lon, Z, D', PLOLZD: 'P, Lon, Lat, Z, D', LL: 'Lat, Lon only', LOL: 'Lon, Lat only'
+  };
+  let bulkRes = null, bulkName = 'points', bulkDir = null;
+  function bulkOrders() {
+    if (bulkDir === dir) return;
+    bulkDir = dir;
+    $('border').innerHTML = Object.keys(BULK_ORDERS[dir]).map(k => '<option value="' + k + '">' + ORDER_LABELS[k] + '</option>').join('');
+    const saved = store.get('border-' + dir);
+    if (saved && BULK_ORDERS[dir][saved]) $('border').value = saved;
+  }
+  function bulkRun() {
+    bulkOrders();
+    const text = $('btext').value;
+    bulkRes = null; $('bprev').innerHTML = ''; showMsg('bskip', '');
+    if (!text.trim()) { $('bsum').textContent = ''; return; }
+    const Z = currentZone();
+    const res = bulkConvert(text, Z, dir, $('border').value, system === 'utm');
+    bulkRes = res;
+    const notes = res.rows.filter(r => r.note).length;
+    const delimName = { ',': 'comma', '\t': 'tab', ';': 'semicolon', ' ': 'space' }[res.delim];
+    $('bsum').textContent = res.rows.length + ' point' + (res.rows.length === 1 ? '' : 's') + ' converted (' + delimName + '-separated, ' +
+      (dir === 'grid' ? Z.unitName + ' to NAD83 lat/lon' : 'NAD83 lat/lon to ' + Z.unitName) + ', ' + Z.name + ')' +
+      (res.header ? '. Skipped the header line.' : '.') + (notes ? ' ' + notes + ' flagged in the Note column.' : '');
+    if (res.skipped.length) showMsg('bskip', res.skipped.length + ' line' + (res.skipped.length === 1 ? '' : 's') + ' couldn\'t be read:\n' +
+      res.skipped.slice(0, 8).map(s => 'Line ' + s.line + ': ' + s.why + '  (' + s.text.slice(0, 60) + ')').join('\n') +
+      (res.skipped.length > 8 ? '\n…and ' + (res.skipped.length - 8) + ' more.' : ''));
+    if (!res.rows.length) return;
+    const show = res.rows.slice(0, 25);
+    $('bprev').innerHTML = '<table><tr><th>Point</th><th>Northing</th><th>Easting</th><th>Elev</th><th>Latitude</th><th>Longitude</th><th>Scale factor</th><th>Description</th><th>Note</th></tr>' +
+      show.map(r => '<tr><td>' + svgEsc(r.p) + '</td><td>' + r.n.toFixed(3) + '</td><td>' + r.e.toFixed(3) + '</td><td>' + svgEsc(r.z) + '</td><td>' +
+        svgEsc(fmtLL(r.lat, true)) + '</td><td>' + svgEsc(fmtLL(r.lon, false)) + '</td><td>' + r.k.toFixed(8) + '</td><td>' + svgEsc(r.d) + '</td><td class="note">' + svgEsc(r.note) + '</td></tr>').join('') +
+      '</table>' + (res.rows.length > show.length ? '<p class="info">Showing the first ' + show.length + ' of ' + res.rows.length + '. The download has them all.</p>' : '');
+  }
+  function readBulkFile(file) {
+    if (!file) return;
+    bulkName = file.name.replace(/\.[^.]*$/, '') || 'points';
+    file.text().then(t => { $('btext').value = t; bulkRun(); });
+  }
+  $('bfile').addEventListener('change', e => readBulkFile(e.target.files[0]));
+  $('btext').addEventListener('input', bulkRun);
+  $('border').addEventListener('input', () => { store.set('border-' + dir, $('border').value); bulkRun(); });
+  ['dragenter', 'dragover'].forEach(ev => $('bulk').addEventListener(ev, e => { e.preventDefault(); $('btext').classList.add('drop'); }));
+  ['dragleave', 'drop'].forEach(ev => $('bulk').addEventListener(ev, e => { e.preventDefault(); $('btext').classList.remove('drop'); }));
+  $('bulk').addEventListener('drop', e => readBulkFile(e.dataTransfer.files[0]));
+  document.querySelectorAll('[data-s], [data-d]').forEach(b => b.addEventListener('click', bulkRun));
+  ['zone', 'unit', 'uzone', 'hemi'].forEach(id => $(id).addEventListener('input', bulkRun));
+  $('bdown').onclick = () => {
+    if (!bulkRes || !bulkRes.rows.length) return;
+    const url = URL.createObjectURL(new Blob([bulkCsv(bulkRes, currentZone().unitName)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = bulkName + '_converted.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $('bcopy').onclick = async () => {
+    if (!bulkRes || !bulkRes.rows.length) return;
+    try { await navigator.clipboard.writeText(bulkCsv(bulkRes, currentZone().unitName)); const c = $('bcopied'); c.style.opacity = 1; setTimeout(() => c.style.opacity = 0, 1500); } catch (e) {}
+  };
+  $('bclear').onclick = () => { $('btext').value = ''; $('bfile').value = ''; bulkName = 'points'; bulkRun(); };
+  bulkRun();
+
   setupCopy(() => lastText);
   $('clear').onclick = () => { ['gn', 'ge', 'lat', 'lon'].forEach(id => $(id).value = ''); calc(); };
   $('example').onclick = () => {
