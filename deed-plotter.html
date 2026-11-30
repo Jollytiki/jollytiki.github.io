@@ -519,6 +519,22 @@ function parseDeed(T, opts) {
     const head = T.slice(0, idx[0][0]);
     if (findBearing(T, 0, idx[0][0]) && /^\s*(N|S|North|South)\b/i.test(head)) segs.push([0, idx[0][0]]);
     idx.forEach((p, i) => segs.push([p[1], i + 1 < idx.length ? idx[i + 1][0] : T.length]));
+    // "the following four courses:" lists several calls with no "thence" between them. Split a segment
+    // at each later bearing that starts a line or follows ; : or . and is followed by a distance.
+    for (let k = 0; k < segs.length; k++) {
+      const [a, b] = segs[k];
+      if (/\bcurve\b/i.test(T.slice(a, b))) continue;
+      const first = findBearing(T, a, b);
+      let br = first && findBearing(T, first.end, b);
+      while (br) {
+        const d = findDistance(T, br.end, b, opts);
+        if (/(?:^|[\n;:.])\s*$/.test(T.slice(a, br.start)) && d && !d.garbled && d.start - br.end < 40) {
+          segs.splice(k, 1, [a, br.start], [br.start, b]);
+          break;
+        }
+        br = findBearing(T, br.end, b);
+      }
+    }
   } else {
     out.mode = 'lines';
     const re = /[^\n;]+/g;
