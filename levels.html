@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JjPI3eJ6Vx9MH13oZhxfuM/PmHu8Dl6yc31fyTiI5k4=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JaYMKSt8C15C9PWQjv7ogb2z6crQdfVwB3r31Wm779w=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Level Loop Calculator — HI Method, Closure &amp; Adjustment | Jolly Tiki</title>
 <meta name="description" content="Free differential leveling calculator laid out like a field book: backsights, foresights and side shots reduced by the HI method, with the arithmetic check, misclosure and an adjusted elevation for every point.">
@@ -50,6 +50,7 @@
   .copied { color: var(--leaf); font-weight: 600; align-self: center; opacity: 0; transition: opacity .2s; }
   .err { color: var(--hibiscus); font-weight: 600; margin-top: .8rem; display: none; }
   .warn { color: var(--torch); font-weight: 600; margin-top: .6rem; display: none; }
+  .panel.drop { border-color: var(--flame); border-style: dashed; }
   .info { color: var(--muted); margin-top: .8rem; }
   .results { margin-top: 1.25rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; }
   .big { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
@@ -121,10 +122,13 @@
     <div class="actions">
       <button id="add" type="button">+ Add row</button>
       <button id="copy" type="button">Copy all</button>
+      <button id="openFile" type="button" title="Or drop a file on this panel">Open a file…</button>
+      <input type="file" id="lineFile" accept=".txt,.csv,.tsv,.text,text/plain,text/csv" hidden>
       <button id="example" type="button">Example</button>
       <button id="clear" type="button">Clear</button>
       <span class="copied" id="copied">Copied!</span>
     </div>
+    <div class="warn filemsg" id="fileMsg"></div>
     <div class="err" id="err"></div>
     <div class="warn" id="warn"></div>
   </div>
@@ -143,6 +147,7 @@
     <p>A row with both readings is a <b>turning point</b>. Its foresight sets its elevation, and then its backsight sets the next HI. A row with only a foresight is a <b>side shot</b> (intermediate sight) and doesn't change the HI. The last row is where the loop closes.</p>
     <p>The <b>arithmetic check</b> confirms that the total of the backsights minus the total of the foresights equals the change in elevation. Side shots aren't part of it. Passing it means the math is right, not that the field work is.</p>
     <p>If you give the last point's known elevation, the <b>misclosure</b> is spread evenly across the instrument setups. Points read from the first setup get one share of the correction, points from the second setup get two shares, and so on. The last point then lands exactly on its known elevation. For the whole thing worked by hand, plus the two-peg test, see the field note <a href="notes/leveling.html">Running a level loop, step by step</a>.</p>
+    <p><b>Open a file</b> to load level notes from a .txt or .csv, one setup per line: point, backsight, foresight, like <code>TP1, 5.10, 3.21</code>. Leave a reading blank in a comma or tab file, or write <code>-</code> in a space-separated one. A header line is skipped. The file never leaves your computer.</p>
   </div>
 
   <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
@@ -374,6 +379,55 @@ function reduceLevelLoop(rows, startElev, knownEnd) {
   return res;
 }
 
+// ----- Open or drop a file -----
+// Plain text only. Binary files (PDF, Excel, Word) are refused with a hint.
+function isBinaryText(t) {
+  const head = t.slice(0, 2000);
+  return /^%PDF|^PK\u0003\u0004/.test(t) || /\u0000/.test(head) || (head.match(/�/g) || []).length > 20;
+}
+function fileLines(text) {
+  const lines = String(text).replace(/^﻿/, '').split(/\r\n|\r|\n/).map(l => l.trim()).filter(l => l && l[0] !== '#' && l.indexOf('//') !== 0);
+  const s = lines.slice(0, 50).join('\n');
+  const delim = s.includes('\t') ? '\t' : s.includes(',') ? ',' : s.includes(';') ? ';' : null;
+  return { lines, delim };
+}
+const fileNum = t => /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t);
+// Split one line on delim, honoring "quoted, fields" with "" for a quote mark
+function splitLine(line, delim) {
+  const out = []; let f = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"' && f.trim() === '') { q = true; f = ''; }
+    else if (c === delim) { out.push(f.trim()); f = ''; }
+    else f += c;
+  }
+  out.push(f.trim());
+  return out;
+}
+// Each line: point, backsight, foresight. A blank or - means none.
+// Returns { rows: [[point, bs, fs]], skipped: [line text], spaces: true if lines were skipped for lack of a delimiter }
+function parseLevelFile(text) {
+  const { lines, delim } = fileLines(text);
+  const rows = [], skipped = [];
+  let spaces = false;
+  const val = v => v === '-' || v === '—' ? '' : v;
+  lines.forEach((l, i) => {
+    let f;
+    if (delim) f = splitLine(l, delim);
+    else {
+      const t = l.split(/\s+/);
+      if (t.length < 3) { spaces = true; if (i > 0 || rows.length) skipped.push(l); return; }
+      f = [t.slice(0, -2).join(' '), t[t.length - 2], t[t.length - 1]];
+    }
+    const [p, bs, fs] = [f[0] || '', val(f[1] || ''), val(f[2] || '')];
+    const ok = p && (bs || fs) && (!bs || fileNum(bs)) && (!fs || fileNum(fs));
+    if (ok) rows.push([p, bs, fs]);
+    else if (i > 0 || rows.length) skipped.push(l);
+  });
+  return { rows, skipped, spaces };
+}
+
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   const box = $('lrows');
@@ -458,9 +512,29 @@ if (typeof document !== 'undefined') {
   $('add').onclick = () => addRow('', '', '', true);
   $('closeLoop').onclick = () => { $('known').value = $('bm').value; calc(); };
   setupCopy(() => lastText);
-  $('clear').onclick = () => { box.innerHTML = ''; $('known').value = ''; addRow('BM', '', '', true); addRow('', '', ''); };
+
+  function fileMsg(t) { $('fileMsg').textContent = t; $('fileMsg').style.display = t ? 'block' : 'none'; }
+  function readFile(file) {
+    if (!file) return;
+    file.text().then(t => {
+      if (isBinaryText(t)) { fileMsg(file.name + ' isn’t a plain text file. Save it as .txt or .csv (in Excel: Save As, CSV) and open that.'); return; }
+      const r = parseLevelFile(t);
+    if (r.spaces && !r.rows.length) { fileMsg(file.name + ': use commas or tabs between point, backsight and foresight, or - for a blank one.'); return; }
+      if (!r.rows.length) { fileMsg('Couldn’t find any rows in ' + file.name + '. Each line needs a point, backsight and foresight, like TP1, 5.10, 3.21.'); return; }
+      box.innerHTML = '';
+      r.rows.forEach(x => addRow(...x));
+      fileMsg(r.skipped.length ? 'Loaded ' + r.rows.length + ' rows. Skipped ' + r.skipped.length + ' line' + (r.skipped.length > 1 ? 's' : '') + ' it couldn’t read: ' + r.skipped.slice(0, 3).join(' | ') + (r.skipped.length > 3 ? ' …' : '') : '');
+    });
+  }
+  $('openFile').onclick = () => $('lineFile').click();
+  $('lineFile').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
+  const panel = box.closest('.panel') || box;
+  ['dragenter', 'dragover'].forEach(ev => panel.addEventListener(ev, e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); panel.classList.add('drop'); } }));
+  panel.addEventListener('dragleave', e => { if (!panel.contains(e.relatedTarget)) panel.classList.remove('drop'); });
+  panel.addEventListener('drop', e => { panel.classList.remove('drop'); if (e.dataTransfer.files.length) { e.preventDefault(); readFile(e.dataTransfer.files[0]); } });
+  $('clear').onclick = () => { fileMsg(''); box.innerHTML = ''; $('known').value = ''; addRow('BM', '', '', true); addRow('', '', ''); };
   $('example').onclick = () => {
-    box.innerHTML = '';
+    fileMsg(''); box.innerHTML = '';
     $('bm').value = '100.00'; $('known').value = '100.00';
     [['BM-1', '4.52', ''], ['TP1', '5.10', '3.21'], ['Floor slab', '', '6.02'], ['TP2', '3.77', '2.88'], ['BM-1', '', '7.32']].forEach(r => addRow(...r));
   };

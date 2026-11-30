@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0oOJz2r9/TJQfaGRD4d5addbYTDrRpCjZggCwGhoaoQ=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IkPrzbkU8bRz74l3uh1fpz4g7WbLe3/0QQbJsu2Lh7A=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Area by Coordinates — Square Feet &amp; Acres | Jolly Tiki</title>
 <meta name="description" content="Free survey area calculator: paste a list of northing/easting points and get square feet, acres, perimeter and courses.">
@@ -48,6 +48,8 @@
   button:hover { border-color: var(--torch); color: var(--flame); }
   .copied { color: var(--leaf); font-weight: 600; align-self: center; opacity: 0; transition: opacity .2s; }
   .hint { font-size: .82rem; color: var(--muted); margin-top: .5rem; }
+  .filemsg { font-size: .88rem; color: var(--torch); font-weight: 600; margin-top: .5rem; display: none; }
+  textarea.drop { border-color: var(--flame); border-style: dashed; }
 
   .big { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
   .big .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
@@ -94,7 +96,8 @@
 2, 5245.67, 5132.89
 3, 5198.12, 5401.55
 4, 4962.30, 5355.20</textarea>
-      <p class="hint">Commas, spaces or tabs all work. A PNEZD export from Civil 3D or your data collector pastes straight in. Lines starting with # are ignored.</p>
+      <p class="hint">Commas, spaces or tabs all work. A PNEZD export from Civil 3D or your data collector pastes straight in. Lines starting with # are ignored. You can also open a .txt or .csv point file, or drop one on the box.</p>
+      <p class="filemsg" id="fileMsg"></p>
       <div class="opts">
         <div>
           <label for="order">Column order</label>
@@ -125,6 +128,8 @@
         </div>
       </div>
       <div class="actions">
+        <button id="openFile" type="button">Open a file…</button>
+        <input type="file" id="ptsFile" accept=".txt,.csv,.tsv,.pnezd,.penzd,.text,text/plain,text/csv" hidden>
         <button id="copy" type="button">Copy results</button>
         <button id="clear" type="button">Clear</button>
         <span class="copied" id="copied">Copied!</span>
@@ -358,7 +363,29 @@ if (typeof document !== 'undefined') {
   }
 
   ['pts', 'order', 'pmode', 'units', 'sp'].forEach(function (f) { $(f).addEventListener('input', calc); });
-  $('clear').onclick = function () { $('pts').value = ''; calc(); $('pts').focus(); };
+  $('clear').onclick = function () { $('pts').value = ''; fileMsg(''); calc(); $('pts').focus(); };
+  // Open or drop a point file. Binary files (PDF, Excel, Word) are refused with a hint.
+  function fileMsg(t) { $('fileMsg').textContent = t; $('fileMsg').style.display = t ? 'block' : 'none'; }
+  function readFile(file) {
+    if (!file) return;
+    file.text().then(function (t) {
+      var head = t.slice(0, 2000);
+      if (/^%PDF|^PK\u0003\u0004/.test(t) || /\u0000/.test(head) || (head.match(/\uFFFD/g) || []).length > 20) {
+        fileMsg(file.name + ' isn\u2019t a plain text file. Save the points as .txt or .csv (in Excel: Save As, CSV) and open that.');
+        return;
+      }
+      $('pts').value = t.replace(/^\uFEFF/, '');
+      fileMsg('');
+      calc();
+    });
+  }
+  $('openFile').onclick = function () { $('ptsFile').click(); };
+  $('ptsFile').addEventListener('change', function (e) { readFile(e.target.files[0]); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    $('pts').addEventListener(ev, function (e) { if (Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); $('pts').classList.add('drop'); } });
+  });
+  $('pts').addEventListener('dragleave', function () { $('pts').classList.remove('drop'); });
+  $('pts').addEventListener('drop', function (e) { $('pts').classList.remove('drop'); if (e.dataTransfer.files.length) { e.preventDefault(); readFile(e.dataTransfer.files[0]); } });
   $('copy').onclick = function () {
     if (!last) return;
     var L = last, lines = [];
