@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M6zLAIivTVMpEoUudkxZ1DNtwihwWHGf6MuDkBRrXFE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Townships, Ranges and Sections (PLSS) | Jolly Tiki</title>
+<meta name="description" content="The Public Land Survey System explained: townships, ranges and section numbering, reading aliquot descriptions, subdividing a section and restoring lost corners by proportionate measurement, with worked numbers.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  table.grid { width: auto; margin: 0 auto; border-collapse: collapse; }
+  table.grid td { width: 3rem; height: 2.6rem; text-align: center; vertical-align: middle; border: 1px solid var(--line); font-family: "JetBrains Mono", monospace; padding: .2rem; }
+  table.grid td.edge { background: rgba(255,138,61,.14); }
+  table.grid td.hit { background: var(--flame); color: var(--deep); font-weight: 700; }
+  table.aliq td { width: 4.6rem; height: 3.4rem; font-size: .8rem; line-height: 1.3; }
+  .cap { color: var(--muted); font-size: .9rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Boundary</div>
+  <h1>Townships, ranges and sections</h1>
+  <p class="lede">How the Public Land Survey System is laid out, how to read a description like "the NE¼ of the SW¼ of Section 14," and how to find it on the ground: subdividing a section and restoring a lost corner, with worked numbers.</p>
+
+  <div class="callout"><span class="k">Read this first</span><p>This is general background, not legal advice. The BLM's <em>Manual of Surveying Instructions</em> sets the rules for PLSS surveys, and most states follow it for subdividing sections on private land. Some states have their own statutes or court decisions that differ, so check yours before you set a corner.</p></div>
+
+  <h2>Where it came from</h2>
+  <p>The Land Ordinance of 1785 set up the PLSS to survey the public domain before it was sold. The first lines were run that year in eastern Ohio, at the Point of Beginning near East Liverpool. Over the next two centuries the system covered 30 states, from Ohio and Florida to Alaska. The original 13 states, plus Kentucky, Tennessee, Texas, Vermont, Maine, West Virginia and Hawaii, never got it. They use metes and bounds or systems of their own.</p>
+  <p>Federal deputy surveyors working for the General Land Office (GLO), and later the Bureau of Land Management (BLM), ran the lines with a compass or solar compass and a Gunter's chain. They wrote everything down in field notes. Those notes and the plats drawn from them are still the starting point for every PLSS retracement. See <a href="old-surveys.html" style="color:var(--flame)">How they surveyed it back then</a> for the equipment.</p>
+
+  <h2>The grid</h2>
+  <p>Each survey area starts from an <strong>initial point</strong>. A <strong>principal meridian</strong> runs north and south through it, and a <strong>base line</strong> runs east and west. There are 37 of them. The Sixth Principal Meridian, for example, covers Kansas, Nebraska, most of Colorado and Wyoming, and a corner of South Dakota.</p>
+  <ul>
+    <li><strong>Townships</strong> are rows 6 miles high, counted north or south of the base line: T. 3 S. is the third row south.</li>
+    <li><strong>Ranges</strong> are columns 6 miles wide, counted east or west of the principal meridian: R. 68 W. is the 68th column west.</li>
+    <li>Where a row and a column cross is a township of about 36 square miles. (The word "township" means both the row and the square, which confuses everyone.)</li>
+  </ul>
+  <p>Each township is split into <strong>36 sections</strong> of about 1 square mile, 640 acres. They're numbered back and forth, starting in the northeast corner:</p>
+  <div class="tablewrap"><table class="grid" aria-label="Section numbering in a township">
+    <tr><td class="edge">6</td><td class="edge">5</td><td class="edge">4</td><td class="edge">3</td><td class="edge">2</td><td class="edge">1</td></tr>
+    <tr><td class="edge">7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr>
+    <tr><td class="edge">18</td><td>17</td><td>16</td><td>15</td><td class="hit">14</td><td>13</td></tr>
+    <tr><td class="edge">19</td><td>20</td><td>21</td><td>22</td><td>23</td><td>24</td></tr>
+    <tr><td class="edge">30</td><td>29</td><td>28</td><td>27</td><td>26</td><td>25</td></tr>
+    <tr><td class="edge">31</td><td>32</td><td>33</td><td>34</td><td>35</td><td>36</td></tr>
+  </table></div>
+  <p class="cap">North is up. The shaded sections along the north and west sides take up the township's errors, as explained below. Section 14 is the one used in the examples.</p>
+
+  <h2>Why the sections aren't square</h2>
+  <p>Meridians get closer together as they head north. A township's north line is shorter than its south line, by about 40 ft at 40° latitude. The chain and compass added their own errors on top of that. The rules put all of it in one place:</p>
+  <ul>
+    <li>East-west shortage or excess goes into the <strong>west</strong> column of sections: 6, 7, 18, 19, 30 and 31.</li>
+    <li>North-south shortage or excess goes into the <strong>north</strong> row: sections 1 through 6.</li>
+    <li>In those sections the odd-sized pieces along the township line become numbered <strong>government lots</strong> instead of quarter-quarters. Section 6 usually has lots 1 through 7. Lots also show up along lakes and large rivers, where the surveyor ran a meander line along the bank. A meander line isn't a boundary. The water is.</li>
+  </ul>
+  <p>To keep townships from shrinking forever, the system resets every 24 miles or so. <strong>Standard parallels</strong> (correction lines) are run east and west, and townships north of one start fresh at full width. Along a standard parallel you'll find two sets of corners: <strong>standard corners</strong> for the townships to the north and <strong>closing corners</strong> where lines from the south meet it. They don't line up, so jogs in county roads at correction lines are common. Early surveys don't always follow the 24-mile spacing, so check the plat.</p>
+
+  <h2>Reading a description</h2>
+  <p>A PLSS description reads from small to large. To find it, read it backwards:</p>
+  <div class="formula">The NE¼ of the SW¼ of Section 14,
+Township 3 South, Range 68 West
+of the Sixth Principal Meridian</div>
+  <ol>
+    <li><strong>Sixth Principal Meridian:</strong> the survey area.</li>
+    <li><strong>T. 3 S., R. 68 W.:</strong> the township, third row south and 68th column west.</li>
+    <li><strong>Section 14:</strong> the section in that township.</li>
+    <li><strong>SW¼:</strong> the southwest quarter of the section, about 160 acres.</li>
+    <li><strong>NE¼ of the SW¼:</strong> the northeast quarter of that quarter, about 40 acres.</li>
+  </ol>
+  <div class="tablewrap"><table class="grid aliq" aria-label="Quarter-quarters of a section">
+    <tr><td>NW¼<br>NW¼</td><td>NE¼<br>NW¼</td><td>NW¼<br>NE¼</td><td>NE¼<br>NE¼</td></tr>
+    <tr><td>SW¼<br>NW¼</td><td>SE¼<br>NW¼</td><td>SW¼<br>NE¼</td><td>SE¼<br>NE¼</td></tr>
+    <tr><td>NW¼<br>SW¼</td><td class="hit">NE¼<br>SW¼</td><td>NW¼<br>SE¼</td><td>NE¼<br>SE¼</td></tr>
+    <tr><td>SW¼<br>SW¼</td><td>SE¼<br>SW¼</td><td>SW¼<br>SE¼</td><td>SE¼<br>SE¼</td></tr>
+  </table></div>
+  <p>The acreage in a description is nominal. In a regular section it's close. In the north and west sections, or a lot, it can be far off:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Part</th><th>Nominal acres</th><th>Nominal size</th></tr>
+    <tr><td>Section</td><td class="num">640</td><td class="num">80 × 80 chains (1 mile)</td></tr>
+    <tr><td>Quarter section (SW¼)</td><td class="num">160</td><td class="num">40 × 40 chains</td></tr>
+    <tr><td>Half of a quarter (S½ SW¼)</td><td class="num">80</td><td class="num">40 × 20 chains</td></tr>
+    <tr><td>Quarter-quarter (NE¼ SW¼)</td><td class="num">40</td><td class="num">20 × 20 chains (1,320 ft)</td></tr>
+    <tr><td>Quarter of a quarter-quarter</td><td class="num">10</td><td class="num">10 × 10 chains</td></tr>
+  </table></div>
+  <p>Watch for "and" versus "of." "The N½ and the SE¼" is two pieces, 480 acres. "The N½ of the SE¼" is one, 80 acres. A missing comma or a dropped "of" changes the parcel completely.</p>
+
+  <h2 id="the-corners">The corners</h2>
+  <p>The original surveyors set only some of the corners:</p>
+  <ul>
+    <li><strong>Section corners</strong> every mile, and <strong>quarter corners</strong> halfway between them, on every section line. These are the original corners. Federal law fixes them where they were set (43 U.S.C. § 752), even if they're out of position.</li>
+    <li>The <strong>center quarter corner</strong> and all the <strong>sixteenth corners</strong> (the corners of the quarter-quarters) were never set by the government. They're set later, by whoever subdivides the section, following the rules below.</li>
+  </ul>
+  <p>Quarter corners on lines that close against the north or west township line were set 40 chains from the south or east end, not at the middle. The leftover, long or short, is all in the last half mile. That matters when you restore one, as shown below.</p>
+
+  <h2>Worked example: subdividing Section 14</h2>
+  <p>Section 14 is an interior section, so the regular rules apply. You've found and accepted all eight original corners. Here they are on a local coordinate system in feet, with the southwest section corner at 0, 0:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Corner</th><th>North</th><th>East</th></tr>
+    <tr><td>SW section corner</td><td class="num">0.00</td><td class="num">0.00</td></tr>
+    <tr><td>S¼ corner</td><td class="num">4.10</td><td class="num">2,638.90</td></tr>
+    <tr><td>SE section corner</td><td class="num">7.80</td><td class="num">5,281.50</td></tr>
+    <tr><td>E¼ corner</td><td class="num">2,637.20</td><td class="num">5,284.60</td></tr>
+    <tr><td>NE section corner</td><td class="num">5,279.90</td><td class="num">5,279.20</td></tr>
+    <tr><td>N¼ corner</td><td class="num">5,293.60</td><td class="num">2,636.80</td></tr>
+    <tr><td>NW section corner</td><td class="num">5,287.30</td><td class="num">−6.10</td></tr>
+    <tr><td>W¼ corner</td><td class="num">2,644.70</td><td class="num">−3.40</td></tr>
+  </table></div>
+  <p>The whole section works out to 641.25 acres, a little over nominal, which is normal.</p>
+
+  <h3>Step 1: the center quarter corner</h3>
+  <p>The center quarter corner is where the line from the W¼ to the E¼ crosses the line from the S¼ to the N¼. It's <em>not</em> the middle of the section, and not the average of the four quarter corners.</p>
+  <div class="formula">W¼ → E¼   S 89°55'07" E   5,288.01 ft
+S¼ → N¼   N 0°01'22" W    5,289.50 ft
+Crossing (C¼):  N 2,640.95   E 2,637.85</div>
+  <p>Get the two bearings with the <a href="../inverse.html" style="color:var(--flame)">Inverse</a> tool, then intersect them with the bearing-bearing mode of <a href="../intersect.html" style="color:var(--flame)">Intersections</a>. The C¼ is 2,641.26 ft from the W¼ but 2,646.75 ft from the E¼, so the quarters aren't equal. They aren't supposed to be.</p>
+
+  <h3>Step 2: the sixteenth corners</h3>
+  <p>In a regular section, each sixteenth corner on a line is at the <strong>midpoint</strong> between the corners at its ends. The corners of the NE¼ SW¼ are:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Corner of the NE¼ SW¼</th><th>How it's set</th><th>North</th><th>East</th></tr>
+    <tr><td>Northeast: C¼</td><td>Step 1</td><td class="num">2,640.95</td><td class="num">2,637.85</td></tr>
+    <tr><td>Northwest: center-west sixteenth</td><td>Midpoint of W¼ and C¼</td><td class="num">2,642.83</td><td class="num">1,317.23</td></tr>
+    <tr><td>Southeast: center-south sixteenth</td><td>Midpoint of S¼ and C¼</td><td class="num">1,322.53</td><td class="num">2,638.38</td></tr>
+    <tr><td>Southwest: center of the SW¼</td><td>See below</td><td class="num">1,322.44</td><td class="num">1,318.34</td></tr>
+  </table></div>
+  <p>The center of the SW¼ is like the C¼ one level down. First set the sixteenth corners on the outside lines: the midpoint of the SW section corner and the W¼ (N 1,322.35, E −1.70), and the midpoint of the SW section corner and the S¼ (N 2.05, E 1,319.45). Then intersect the line from the west-side sixteenth to the center-south sixteenth with the line from the south-side sixteenth to the center-west sixteenth.</p>
+
+  <h3>Step 3: check the area</h3>
+  <p>Put the four corners in the <a href="../area.html" style="color:var(--flame)">Area by Coordinates</a> tool. The NE¼ SW¼ comes out to 1,742,056 sq ft, or 39.99 acres. Close to the nominal 40, as you'd expect in a regular section.</p>
+
+  <div class="callout"><span class="k">North and west sections are different</span><p>In sections along the north and west sides of a township, some quarter corners aren't at the middle, and the sixteenth corners in the half next to the township line are set at the record 20 chains from the quarter corner, by proportion, not at the midpoint. The excess or shortage lands in the lots. The Manual has a rule for each case, so look it up before you subdivide one of those sections. Don't just halve it.</p></div>
+
+  <h2>Restoring a lost corner</h2>
+  <p>A corner is <strong>lost</strong> only when every search for evidence has failed: the monument, the bearing trees, fences built to it, old records and people who knew where it was. If any of those place it, it's <strong>obliterated</strong>, not lost, and goes back exactly there. The <a href="boundary-evidence.html" style="color:var(--flame)">order of evidence note</a> covers the difference. Only a truly lost corner is restored by <strong>proportionate measurement</strong>, which spreads the difference between the record and what you measure along the line in proportion to the record distances.</p>
+
+  <h3>Double proportion: a lost section corner</h3>
+  <p>The corner common to Sections 14, 15, 22 and 23 is lost. You find the section corners a mile away in each direction. On a local system with the south corner at 0, 0:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Found corner</th><th>North</th><th>East</th></tr>
+    <tr><td>South (1 mile south)</td><td class="num">0.00</td><td class="num">0.00</td></tr>
+    <tr><td>North (1 mile north)</td><td class="num">10,592.40</td><td class="num">12.40</td></tr>
+    <tr><td>West (1 mile west)</td><td class="num">5,301.60</td><td class="num">−5,270.10</td></tr>
+    <tr><td>East (1 mile east)</td><td class="num">5,289.80</td><td class="num">5,285.30</td></tr>
+  </table></div>
+  <p>The record is 80.00 chains each way. North to south you measure 160.49 chains, and west to east 159.93 chains. So:</p>
+  <ol>
+    <li><strong>North-south:</strong> proportion between the north and south corners. The record puts the lost corner 80.00 of 160.00 chains from the south, so half of the measured line: N 5,296.20, E 6.20. Keep only its <strong>north</strong> coordinate, 5,296.20.</li>
+    <li><strong>East-west:</strong> proportion between the west and east corners, again halfway: N 5,295.70, E 7.60. Keep only its <strong>east</strong> coordinate, 7.60.</li>
+    <li><strong>Combine:</strong> the lost corner goes at N 5,296.20, E 7.60. This works because the coordinate system's north is close to true north. If yours is rotated, take the latitude and departure along true north and east instead.</li>
+  </ol>
+  <p>Each direction is controlled by the corners in that direction. The north-south position comes from the north and south corners, the east-west position from the east and west ones. That's why it's called double proportion. The two proportioned points are only about 1.5 ft apart here, but in rough country they can be many feet apart, and the combined point is the one the Manual says to use.</p>
+
+  <h3>Single proportion: a lost quarter corner</h3>
+  <p>Single proportion works along one line only. Use it for a lost quarter corner, or a corner on a standard parallel, where only that line controls.</p>
+  <p>Take a lost quarter corner on the line between Sections 2 and 3, in the north row. The plat shows 40.00 chains from the south section corner to the quarter corner, then 39.62 chains to the north corner: 79.62 in all. You measure 5,265.80 ft (79.785 chains) between the found section corners.</p>
+  <div class="formula">From the south corner = 40.00 / 79.62 × 5,265.80 = 2,645.47 ft</div>
+  <p>Not the midpoint, 2,632.90 ft, which would put it 12.57 ft too far south. This is the quarter corner from <a href="#the-corners" style="color:var(--flame)">above</a> that was set at 40 chains with the leftover in the north half.</p>
+
+  <div class="callout"><span class="k">Before you go to the field</span><p>Get the original plat and field notes for the township from the BLM's General Land Office Records site, plus any later resurveys and county corner records. The notes tell you what was set at each corner, its bearing trees, and the distances the plat rounds off. Online PLSS maps, like the BLM's national layer and county GIS, are approximate and fine for finding your way. They aren't evidence of where a corner is.</p></div>
+
+  <div class="callout"><span class="k">On the plat</span><p>Label every PLSS corner you show with what it is (for example, "C¼ Sec. 14") and how you got it: found and held, set by subdividing, or restored as lost, with the method. Show the record and measured distances along the section lines you used, and cite any corner record you filed. In many states you have to file a corner record when you set or restore a PLSS corner.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="three-norths.html">True, grid and magnetic north →</a> <a href="point-files.html">Working with point files →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
