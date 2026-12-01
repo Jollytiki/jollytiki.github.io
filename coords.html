@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-16VtKrWC3pIQ6ICh3uIQQ7prYiWG+Ax4JYw5M6rjp3k=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KbW71k7BCkYuAdsyHTYd6mJr20LXuyKkg9eMQcp5BSg=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State Plane &amp; UTM Converter — Grid to Latitude/Longitude | Jolly Tiki</title>
 <meta name="description" content="Free coordinate converter for surveyors: NAD83 State Plane (all zones) and UTM to latitude and longitude and back, in US survey feet, international feet or meters, with the grid scale factor and convergence angle.">
@@ -517,7 +517,8 @@ function splitCsv(line, delim) {
   return out;
 }
 function bulkDelim(lines) {
-  const s = lines.slice(0, 50).join('\n');
+  // Comment lines are skipped when converting, so they don't get a say in the delimiter
+  const s = lines.filter(l => l.trim() && l.trim()[0] !== '#').slice(0, 50).join('\n');
   if (s.includes('\t')) return '\t';
   if (s.includes(',')) return ',';
   if (s.includes(';')) return ';';
@@ -546,8 +547,11 @@ function bulkConvert(text, Z, dir, order, isUtm) {
     if (dir === 'grid') {
       const N = toNum(get('N')), E = toNum(get('E'));
       if (!isFinite(N) || !isFinite(E)) return skip('Northing and easting have to be numbers.');
-      // "512,407.316" unquoted in a comma-separated file splits into 512 and 407.316. No real grid coordinate is that small.
-      if (delim === ',' && (Math.abs(N) < 10000 || Math.abs(E) < 10000) && /(^|,)\s*\d{1,3}(,\d{3})+(\.\d+)?\s*(,|$)/.test(line))
+      // "512,407.316" unquoted in a comma-separated file splits into 512 and 407.316, so the coordinate's own column
+      // holds just the leading 1-3 digits and the next column starts with exactly three. Check the coordinate columns
+      // only, so a point number like "1" next to a northing like "500.125" isn't mistaken for a split.
+      const splitAt = c => { const j = cols.indexOf(c); return /^[-+]?\d{1,3}$/.test(f[j] || '') && /^\d{3}(\.\d+)?$/.test(f[j + 1] || ''); };
+      if (delim === ',' && (splitAt('N') || splitAt('E')))
         return skip('Looks like thousands commas split the coordinates into extra columns. Take the commas out, or put the numbers in quotes.');
       const g = gridToGeo(Z.proj, N * Z.unit, E * Z.unit);
       Object.assign(r, { n: N, e: E, lat: g.lat, lon: g.lon });
@@ -725,7 +729,7 @@ if (typeof document !== 'undefined') {
     bulkName = file.name.replace(/\.[^.]*$/, '') || 'points';
     file.text().then(t => { $('btext').value = t; bulkRun(); });
   }
-  $('bfile').addEventListener('change', e => readBulkFile(e.target.files[0]));
+  $('bfile').addEventListener('change', e => { readBulkFile(e.target.files[0]); e.target.value = ''; });
   $('btext').addEventListener('input', bulkRun);
   $('border').addEventListener('input', () => { store.set('border-' + dir, $('border').value); bulkRun(); });
   ['dragenter', 'dragover'].forEach(ev => $('bulk').addEventListener(ev, e => { e.preventDefault(); $('btext').classList.add('drop'); }));

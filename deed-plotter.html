@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Q5huK+abgcve5jr/DQ6B251M65eAT36SKt9hpMEz9hU=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-71dIGX97BLunaQHVZgd/++O4XeUWh0xoduPFEOPg+jc=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deed Plotter &amp; Typo Finder | Jolly Tiki</title>
 <meta name="description" content="Free deed plotter for surveyors: paste a metes and bounds description to plot it, mapcheck the closure and area, and find the typo when it does not close.">
@@ -439,7 +439,8 @@ const DEED_ANG = '(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(½|¼|¾|1\\/2|1\\/4|3\\/4)(?![\
     '|\\s*(?:\'|′|’|minutes?|mins?\\.?))?)?' +
   '(?:\\s*(?:°|º|˚|degrees?|degs?\\.?))?';
 const DEED_QUAD = new RegExp('\\b(N|S|North|South)\\.?\\s*' + DEED_ANG + '\\s*(E|W|East|West)(?![a-z])', 'gi');
-const DEED_CARD = /^[\s,]*(?:due\s+)?(North|South|East|West)(?![a-z])/i;
+const DEED_CARD = /^[\s,]*(?:(?:\(\d{1,2}\)|\d{1,2}[.)])\s+)?(?:due\s+)?(North|South|East|West)(?![a-z])/i;
+const DEED_CURVE_START = /^(?:(?:[a-z]+erly\s+)?(?:along|on|with|by)\s+)?(?:an?\s+|the\s+|said\s+)?(?:(?:the\s+)?arc\s+of\s+(?:an?\s+|the\s+|said\s+)?)?(?:(?:non-?)?tangent\s+|circular\s+)*curve\b/i;
 const DEED_DIST = new RegExp(DEED_NUM + '\\s*(?:' + DEED_UNIT + '(?![a-z]))?', 'gi');
 const DEED_POB = /(?:true\s+)?(?:point|place)\s+of\s+beginning|\bP\.\s?O\.\s?B\.?|\bPOB\b/i;
 
@@ -525,21 +526,36 @@ function parseDeed(T, opts) {
     if (findBearing(T, 0, idx[0][0]) && /^\s*(N|S|North|South)\b/i.test(head)) segs.push([0, idx[0][0]]);
     idx.forEach((p, i) => segs.push([p[1], i + 1 < idx.length ? idx[i + 1][0] : T.length]));
     // "the following four courses:" lists several calls with no "thence" between them. Split a segment
-    // at each later bearing that starts a line or follows ; : or . and is followed by a distance.
-    for (let k = 0; k < segs.length; k++) {
-      const [a, b] = segs[k];
-      if (/\bcurve\b/i.test(T.slice(a, b))) continue;
-      const first = findBearing(T, a, b);
-      let br = first && findBearing(T, first.end, b);
-      while (br) {
-        const d = findDistance(T, br.end, b, opts);
-        if (/(?:^|[\n;:.])\s*$/.test(T.slice(a, br.start)) && d && !d.garbled && d.start - br.end < 40) {
-          segs.splice(k, 1, [a, br.start], [br.start, b]);
-          break;
-        }
-        br = findBearing(T, br.end, b);
+    // wherever a new course starts right after a line break, ; : or ". " (past a list number like "2." or "(2)"):
+    // a bearing, quadrant or cardinal, closely followed by a distance, or the start of a curve.
+    const near = (from, b) => { const d = findDistance(T, from, b, opts); return !!(d && !d.garbled && d.start - from < 40); };
+    const courseAt = (q, b) => {
+      const br = findBearing(T, q, b);
+      if (br && !T.slice(q, br.start).trim()) return near(br.end, b);
+      const c = DEED_CARD.exec(T.slice(q, b));
+      if (c) return near(q + c[0].length, b);
+      return DEED_CURVE_START.test(T.slice(q, b));
+    };
+    const listMark = /^\s*(?:(?:\(\d{1,2}\)|\d{1,2}[.)])\s+)?/;
+    const splitSegs = [];
+    segs.forEach(([a, b]) => {
+      const S = T.slice(a, b), cuts = [];
+      let start = a, bm;
+      const bre = /[\n;:]|\.(?=\s)/g;
+      while ((bm = bre.exec(S))) {
+        const p = a + bm.index + 1, q = p + listMark.exec(T.slice(p, b))[0].length;
+        if (q >= b || !courseAt(q, b)) continue;
+        const prev = T.slice(start, p);
+        if (!(findBearing(T, start, p) || /\bcurve\b/i.test(prev) || courseAt(start + listMark.exec(prev)[0].length, p))) continue;
+        // A curve's chord can sit on its own line after the curve: "N 20°00' E, 99.83 feet (chord)"
+        const nextB = T.slice(q, b).search(/[\n;:]|\.(?=\s)/);
+        if (/\bcurve\b/i.test(prev) && /chord/i.test(T.slice(q, nextB < 0 ? b : q + nextB))) continue;
+        cuts.push([start, p]); start = p;
       }
-    }
+      cuts.push([start, b]);
+      splitSegs.push(...cuts);
+    });
+    segs.splice(0, segs.length, ...splitSegs);
   } else {
     out.mode = 'lines';
     const re = /[^\n;]+/g;
