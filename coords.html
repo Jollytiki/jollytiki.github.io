@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KbW71k7BCkYuAdsyHTYd6mJr20LXuyKkg9eMQcp5BSg=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U07TV7RNwMsGcn58t7VL7PoWQREYlbymhG+IcVCrFQM=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State Plane &amp; UTM Converter — Grid to Latitude/Longitude | Jolly Tiki</title>
 <meta name="description" content="Free coordinate converter for surveyors: NAD83 State Plane (all zones) and UTM to latitude and longitude and back, in US survey feet, international feet or meters, with the grid scale factor and convergence angle.">
@@ -537,6 +537,7 @@ function bulkConvert(text, Z, dir, order, isUtm) {
     if (!line || line[0] === '#') return;
     const first = !seen; seen = true;
     let f = delim === ' ' ? line.split(/\s+/) : splitCsv(line, delim);
+    const nRaw = f.length;
     // The description takes whatever is left over
     const di = cols.indexOf('D');
     if (di >= 0 && f.length > cols.length) f = f.slice(0, di).concat([f.slice(di).join(delim === ' ' ? ' ' : ', ')]);
@@ -551,7 +552,8 @@ function bulkConvert(text, Z, dir, order, isUtm) {
       // holds just the leading 1-3 digits and the next column starts with exactly three. Check the coordinate columns
       // only, so a point number like "1" next to a northing like "500.125" isn't mistaken for a split.
       const splitAt = c => { const j = cols.indexOf(c); return /^[-+]?\d{1,3}$/.test(f[j] || '') && /^\d{3}(\.\d+)?$/.test(f[j + 1] || ''); };
-      if (delim === ',' && (splitAt('N') || splitAt('E')))
+      // Real State Plane and UTM coordinates aren't both under 10,000, and a split adds columns
+      if (delim === ',' && (splitAt('N') || splitAt('E')) && (nRaw > cols.length || (Math.abs(N) < 10000 && Math.abs(E) < 10000)))
         return skip('Looks like thousands commas split the coordinates into extra columns. Take the commas out, or put the numbers in quotes.');
       const g = gridToGeo(Z.proj, N * Z.unit, E * Z.unit);
       Object.assign(r, { n: N, e: E, lat: g.lat, lon: g.lon });

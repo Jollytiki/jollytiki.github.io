@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IyRuDanwM3eCvBO94xkhnFVqqtJbbg9e6NfYsKfmb5o=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZFc8HrLdQ9u3s5AaiX4KnEJkWji2DJXm2wooreQn3fM=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deed Plotter &amp; Typo Finder | Jolly Tiki</title>
 <meta name="description" content="Free deed plotter for surveyors: paste a metes and bounds description to plot it, mapcheck the closure and area, and find the typo when it does not close.">
@@ -474,6 +474,40 @@ function findBearing(T, a, b) {
   return { start: m.index, end: m.index + m[0].length, text: m[0], ns: m[1][0].toUpperCase(), ew: m[6][0].toUpperCase(),
     angle: A.angle, deg: A.deg, frac: A.frac, min: A.min, sec: A.sec, bad: A.bad || A.angle > 90, az: quadAz(m[1], m[6], A.angle) };
 }
+// Where one call can end and the next begin: a line break, ; or :, or a period ending a sentence.
+// The period in an abbreviated direction like "N. 20° E." doesn't count.
+const DEED_BREAK_SRC = '[\\n;:]|(?<!\\b[NSEWnsew])\\.(?=\\s)';
+function cardTok(start, word) {
+  return { start, end: start + word.length, text: word, cardinal: true, az: { N: 0, E: 90, S: 180, W: 270 }[word[0].toUpperCase()], angle: 0, ns: '', ew: '', bad: false };
+}
+// A cardinal direction ("North", "due East") starting a call: at the start of a..b, or right after a break
+// inside it when a distance follows ("the following courses:\n1. North 100.00 feet")
+function findCardinal(T, a, b, opts) {
+  const S = T.slice(a, b);
+  let c = DEED_CARD.exec(S);
+  if (c) return cardTok(a + c.index + c[0].length - c[1].length, c[1]);
+  const re = new RegExp('(?:' + DEED_BREAK_SRC + ')[\\s,]*(?:(?:\\(\\d{1,2}\\)|\\d{1,2}[.)])\\s+)?(?:due\\s+)?(North|South|East|West)(?![a-z])', 'gi');
+  while ((c = re.exec(S))) {
+    const tok = cardTok(a + c.index + c[0].length - c[1].length, c[1]);
+    const d = findDistance(T, tok.end, b, opts);
+    if (d && !d.garbled && d.start - tok.end < 40) return tok;
+  }
+  return null;
+}
+// Chord bearing of a curve or spiral, where ci is the word "chord": a bearing after it, a cardinal one
+// ("bears North"), or a bearing that opens the clause the word is in ("N 20° E, 99.83 feet (chord)")
+function findChordBearing(T, a, ci, b) {
+  const q = findBearing(T, ci, b);
+  if (q) return q;
+  const m = /^chords?\b[^;\n]{0,40}?\bbear(?:s|ing)(?:\s+of)?[\s,:]*(?:due\s+)?(North|South|East|West)(?![a-z])/i.exec(T.slice(ci, b));
+  if (m) return cardTok(ci + m[0].length - m[1].length, m[1]);
+  const re = new RegExp(DEED_BREAK_SRC, 'g'), S = T.slice(a, ci);
+  let cs = 0, bm;
+  while ((bm = re.exec(S))) cs = bm.index + bm[0].length;
+  cs = a + cs + /^\s*(?:(?:\(\d{1,2}\)|\d{1,2}[.)])\s+)?/.exec(T.slice(a + cs, ci))[0].length;
+  const br = findBearing(T, cs, ci);
+  return br && br.start === cs ? br : null;
+}
 // Distance after position a (before b). Prefers a number with a unit; a bare number counts only right after the bearing.
 function findDistance(T, a, b, opts) {
   DEED_DIST.lastIndex = a;
@@ -541,14 +575,19 @@ function parseDeed(T, opts) {
     segs.forEach(([a, b]) => {
       const S = T.slice(a, b), cuts = [];
       let start = a, bm;
-      const bre = /[\n;:]|\.(?=\s)/g;
+      // Whether the piece so far holds a course. Text before the first one ("the following courses:") is a lead-in.
+      let seen = courseAt(a + listMark.exec(S)[0].length, b), lastQ = -1;
+      const bre = new RegExp(DEED_BREAK_SRC, 'g');
       while ((bm = bre.exec(S))) {
-        const p = a + bm.index + 1, q = p + listMark.exec(T.slice(p, b))[0].length;
-        if (q >= b || !courseAt(q, b)) continue;
+        const p = a + bm.index + bm[0].length, q = p + listMark.exec(T.slice(p, b))[0].length;
         const prev = T.slice(start, p);
-        if (!(findBearing(T, start, p) || /\b(?:curve|spiral)\b/i.test(prev) || courseAt(start + listMark.exec(prev)[0].length, p))) continue;
+        if (!seen && (findBearing(T, start, p) || /\b(?:curve|spiral)\b/i.test(prev))) seen = true;
+        // ":" then a line break both lead to the same course; count it once
+        if (q >= b || q === lastQ || !courseAt(q, b)) continue;
+        lastQ = q;
+        if (!seen) { seen = true; continue; }
         // A curve's chord can sit on its own line after the curve: "N 20°00' E, 99.83 feet (chord)"
-        const nextB = T.slice(q, b).search(/[\n;:]|\.(?=\s)/);
+        const nextB = T.slice(q, b).search(new RegExp(DEED_BREAK_SRC));
         if (/\b(?:curve|spiral)\b/i.test(prev) && !DEED_CURVE_START.test(T.slice(q, b)) && /chord/i.test(T.slice(q, nextB < 0 ? b : q + nextB))) continue;
         cuts.push([start, p]); start = p;
       }
@@ -575,10 +614,10 @@ function parseDeed(T, opts) {
     if (/\bspiral\b/i.test(S)) {
       // A spiral has no single radius, so plot it along its long chord
       const ci = S.search(/chord/i);
-      const br = ci >= 0 ? findBearing(T, a + ci, b) : null;
+      const br = ci >= 0 ? findChordBearing(T, a, a + ci, b) : null;
       const d = br && !br.bad ? findDistance(T, br.end, b, opts) : null;
       if (d && !d.garbled) {
-        Object.assign(call, { kind: 'line', az: br.az, dist: d.ft, brgTok: br, distTok: d, spiral: true });
+        Object.assign(call, { kind: 'line', az: br.az, dist: d.ft, brgTok: br.cardinal ? null : br, cardinal: br.cardinal ? br.text : null, distTok: d, spiral: true });
         call.notes.push("Spiral: plotted along its long chord, so the sliver between the chord and the spiral isn't in the area.");
         call.key = br.start;
       } else { call.kind = 'bad'; call.why = "Couldn't read this spiral. It needs the long chord's bearing and distance."; }
@@ -593,7 +632,7 @@ function parseDeed(T, opts) {
       const ci = S.search(/chord/i);
       let cb = null, cd = null;
       if (ci >= 0) {
-        cb = findBearing(T, a + ci, b);
+        cb = findChordBearing(T, a, a + ci, b);
         if (cb) cd = findDistance(T, cb.end, b, opts);
       }
       let rad = R;
@@ -615,7 +654,7 @@ function parseDeed(T, opts) {
         else { call.kind = 'bad'; call.why = 'This curve has no chord bearing, and there is no course before it to be tangent to.'; }
         if (call.kind === 'curve') {
           if (!dir) call.notes.push("The deed doesn't say whether the curve turns right or left, so its area is left out.");
-          Object.assign(call, { az: chordAz, dist: cd ? cd.ft : chordCalc, brgTok: cb && !cb.bad ? cb : null, distTok: cd,
+          Object.assign(call, { az: chordAz, dist: cd ? cd.ft : chordCalc, brgTok: cb && !cb.bad && !cb.cardinal ? cb : null, distTok: cd,
             curve: { R: rad, delta, L: rad * delta * DEED_RAD, dir, seg: rad * rad / 2 * (delta * DEED_RAD - Math.sin(delta * DEED_RAD)) } });
           prevAhead = chordAz + (dir === 'L' ? -1 : 1) * delta / 2;
           call.key = cb ? cb.start : a;
@@ -624,11 +663,7 @@ function parseDeed(T, opts) {
     } else {
       let br = findBearing(T, a, b);
       if (!br) {
-        const c = DEED_CARD.exec(S);
-        if (c) {
-          const w = c[1][0].toUpperCase(), az = { N: 0, E: 90, S: 180, W: 270 }[w];
-          br = { start: a + c.index + c[0].length - c[1].length, end: a + c.index + c[0].length, text: c[1], cardinal: true, az, angle: 0, ns: '', ew: '', bad: false };
-        }
+        br = findCardinal(T, a, b, opts);
       }
       if (!br) { if (out.mode === 'deed' && /\d/.test(S) && /feet|ft|chains|rods|varas|meters|along/i.test(S)) { call.kind = 'bad'; call.why = 'No bearing found in this course.'; } else return; }
       else if (br.bad) { call.kind = 'bad'; call.why = 'Bearing ' + br.text.trim() + " isn't valid (angle over 90°, or minutes or seconds over 60)."; }
