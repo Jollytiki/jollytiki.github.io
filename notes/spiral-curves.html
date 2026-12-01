@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M6zLAIivTVMpEoUudkxZ1DNtwihwWHGf6MuDkBRrXFE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiral Curves, Step by Step | Jolly Tiki</title>
+<meta name="description" content="A worked spiral-curve-spiral: spiral angle, X, Y, p and k, tangent length and stations, deflection tables for both spirals, staking the circular curve from the SC, and spirals in right-of-way deeds.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Construction</div>
+  <h1>Spiral curves, step by step</h1>
+  <p class="lede">Take a spiral-curve-spiral from the PI to stakes in the ground: what a spiral is for, the numbers that describe it, the stations, the deflection table for each spiral, and what to do when one shows up in a deed.</p>
+
+  <p>This note works the example in the <a href="../spiral.html" style="color:var(--flame)">Spiral Curve</a> tool. Press <strong>Example</strong> in the tool to load the same numbers. If you haven't staked a plain circular curve yet, start with <a href="curve-layout.html" style="color:var(--flame)">Laying out a curve, step by step</a>. The middle of a spiral curve is staked the same way.</p>
+
+  <h2>What a spiral is for</h2>
+  <p>A car can't go straight from a tangent into a curve. The driver turns the wheel gradually, so the path eases in. A road or track built with a sudden change from straight to curved forces drivers to cut the corner, and throws a train sideways. A spiral builds the curve in gradually instead:</p>
+  <ul>
+    <li>Its curvature grows evenly with distance, from zero (straight) at the start to 1/R at the end, where it meets the circular curve. This curve is called a <strong>clothoid</strong> or Euler spiral.</li>
+    <li>It gives the <strong>superelevation</strong> (the bank) room to build up as the curve tightens.</li>
+    <li>Railroads have used spirals on nearly every curve for over a century. Highway agencies vary: some use them on most curves, others rarely.</li>
+  </ul>
+  <p>A full layout is a spiral in, a circular curve, and a spiral out. Four points mark the changes:</p>
+  <div class="formula">TS   tangent to spiral
+SC   spiral to curve
+CS   curve to spiral
+ST   spiral to tangent</div>
+
+  <h2>The example</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Given</th><th>Value</th></tr>
+    <tr><td>Radius R</td><td class="num">1,145.92 ft (a 5° curve, arc definition)</td></tr>
+    <tr><td>Spiral length Ls, each end</td><td class="num">300.00 ft</td></tr>
+    <tr><td>Total Δ, tangent to tangent</td><td class="num">38°30'00"</td></tr>
+    <tr><td>PI station</td><td class="num">45+67.89</td></tr>
+    <tr><td>Back tangent</td><td class="num">N 30°00'00" E, curving right</td></tr>
+  </table></div>
+
+  <h2>Step 1: The spiral angle and the circular arc</h2>
+  <p>The <strong>spiral angle</strong> θs is how much the direction turns along one spiral. Because curvature grows evenly from zero, it's half of what a circular curve of the same length would turn:</p>
+  <div class="formula">θs = Ls / 2R = 300.00 / 2,291.84 = 0.130900 rad = 7°30'00"</div>
+  <p>The two spirals take 7°30' each out of the total Δ. The circular arc in the middle gets the rest:</p>
+  <div class="formula">Δc = Δ − 2θs = 38°30' − 15°00' = 23°30'00"
+Lc = R × Δc (rad) = 1,145.92 × 0.410152 = 470.00 ft</div>
+  <p>If Δ is less than the two spiral angles combined, there's no room for a circular arc, and the tool tells you so. The design needs shorter spirals or a larger Δ.</p>
+
+  <h2>Step 2: The spiral's shape</h2>
+  <p>The tool gives these for each spiral. They come from the standard series for the clothoid:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Term</th><th>Meaning</th><th>Value</th></tr>
+    <tr><td>X</td><td>SC's distance along the back tangent from the TS</td><td class="num">299.49</td></tr>
+    <tr><td>Y</td><td>SC's offset from the back tangent</td><td class="num">13.07</td></tr>
+    <tr><td>p</td><td>How far the circular curve is pushed in from the tangent</td><td class="num">3.27</td></tr>
+    <tr><td>k</td><td>Where the shifted curve's PC would be, measured from the TS</td><td class="num">149.91</td></tr>
+    <tr><td>LT, ST</td><td>Long and short tangents of the spiral</td><td class="num">200.18, 100.16</td></tr>
+    <tr><td>LC</td><td>Long chord, TS to SC</td><td class="num">299.77</td></tr>
+  </table></div>
+  <p><strong>p</strong> is the key to the whole idea. The circular curve can't touch the tangent anymore, because the spiral has to fit in between. So it's shifted toward the center by p, 3.27 ft here. And <strong>k</strong> is almost exactly half the spiral length: the spiral takes about half its length from the tangent and half from the curve.</p>
+
+  <h2>Step 3: Tangent length and stations</h2>
+  <div class="formula">Ts = (R + p) tan(Δ/2) + k = 1,149.19 × 0.349216 + 149.91 = 551.23
+Es = (R + p) sec(Δ/2) − R = 71.33</div>
+  <div class="tablewrap"><table>
+    <tr><th>Point</th><th>How</th><th>Station</th></tr>
+    <tr><td>PI</td><td>Given</td><td class="num">45+67.89</td></tr>
+    <tr><td>TS</td><td>PI − Ts</td><td class="num">40+16.66</td></tr>
+    <tr><td>SC</td><td>TS + Ls</td><td class="num">43+16.66</td></tr>
+    <tr><td>CS</td><td>SC + Lc</td><td class="num">47+86.66</td></tr>
+    <tr><td>ST</td><td>CS + Ls</td><td class="num">50+86.66</td></tr>
+  </table></div>
+  <p>As with any curve, stationing runs along the alignment, so the ST isn't the PI plus Ts. Going around the curve is shorter than going out to the PI and back.</p>
+
+  <h2>Step 4: The deflection table for the entry spiral</h2>
+  <p>Set up on the TS and sight the PI. At a distance l along the spiral, the deflection from the tangent is:</p>
+  <div class="formula">θ = θs × (l / Ls)²         angle the spiral has turned at l
+δ ≈ θ / 3                  deflection from the TS</div>
+  <p>So the deflections grow with the square of the distance. At the SC, δ is about θs / 3 = 2°30'00". Stakes go at the even 50-ft stations:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Station</th><th>l from TS</th><th>Deflection</th><th>Distance from TS</th></tr>
+    <tr><td class="num">40+16.66 TS</td><td class="num">0.00</td><td class="num">0°00'00"</td><td class="num">0.00</td></tr>
+    <tr><td class="num">40+50</td><td class="num">33.34</td><td class="num">0°01'51"</td><td class="num">33.34</td></tr>
+    <tr><td class="num">41+00</td><td class="num">83.34</td><td class="num">0°11'35"</td><td class="num">83.34</td></tr>
+    <tr><td class="num">41+50</td><td class="num">133.34</td><td class="num">0°29'38"</td><td class="num">133.34</td></tr>
+    <tr><td class="num">42+00</td><td class="num">183.34</td><td class="num">0°56'01"</td><td class="num">183.32</td></tr>
+    <tr><td class="num">42+50</td><td class="num">233.34</td><td class="num">1°30'44"</td><td class="num">233.27</td></tr>
+    <tr><td class="num">43+00</td><td class="num">283.34</td><td class="num">2°13'47"</td><td class="num">283.17</td></tr>
+    <tr><td class="num">43+16.66 SC</td><td class="num">300.00</td><td class="num">2°29'59"</td><td class="num">299.77</td></tr>
+  </table></div>
+  <p>Deflect right, since the curve turns right. Set each stake at its deflection and its distance from the TS. Or chain from stake to stake: on this spiral a 50-ft arc and its chord differ by less than 0.01 ft.</p>
+  <p>The table uses the exact deflection, which is why the SC shows 2°29'59" and not 2°30'00". The θ/3 shortcut is good to about 1" for this spiral, but it drifts as θs grows: about 10" off at θs = 15°, 25" at 20°, and 49" at 25°. On a long or sharp spiral, use exact values.</p>
+
+  <h2>Step 5: The circular curve, from the SC</h2>
+  <p>The circular arc starts on the tangent at the SC, N 37°30'00" E. That's the back tangent turned by θs. You can't sight that line directly, so get on it from the TS:</p>
+  <ol>
+    <li>Set up on the SC and sight the TS.</li>
+    <li>Turn <strong>5°00'01" right</strong>, which is θs minus the SC's deflection (7°30'00" − 2°29'59"). You're now looking back along the SC's tangent.</li>
+    <li>Plunge the scope. You're looking ahead along the tangent, N 37°30'00" E.</li>
+    <li>Stake the circular curve with ordinary deflections of D/2 per station: 0°50'01" to 43+50, 2°05'01" to 44+00, and so on, up to 11°45'00" (Δc/2) at the CS, 466.71 ft away.</li>
+  </ol>
+
+  <h2>Step 6: The exit spiral, from the ST</h2>
+  <p>Stake the exit spiral backwards. Set up on the ST, sight back along the ahead tangent toward the PI, and use the same formula with l measured back from the ST. Facing back, the curve bends to your <strong>left</strong>:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Station</th><th>l from ST</th><th>Deflection (left)</th><th>Distance from ST</th></tr>
+    <tr><td class="num">50+50</td><td class="num">36.66</td><td class="num">0°02'14"</td><td class="num">36.66</td></tr>
+    <tr><td class="num">50+00</td><td class="num">86.66</td><td class="num">0°12'31"</td><td class="num">86.66</td></tr>
+    <tr><td class="num">49+50</td><td class="num">136.66</td><td class="num">0°31'08"</td><td class="num">136.66</td></tr>
+    <tr><td class="num">49+00</td><td class="num">186.66</td><td class="num">0°58'04"</td><td class="num">186.64</td></tr>
+    <tr><td class="num">48+50</td><td class="num">236.66</td><td class="num">1°33'20"</td><td class="num">236.59</td></tr>
+    <tr><td class="num">48+00</td><td class="num">286.66</td><td class="num">2°16'56"</td><td class="num">286.48</td></tr>
+    <tr><td class="num">47+86.66 CS</td><td class="num">300.00</td><td class="num">2°29'59"</td><td class="num">299.77</td></tr>
+  </table></div>
+  <p>The CS should land where the circular curve ended. If the two don't agree within your tolerance, find out why before you go on.</p>
+
+  <div class="callout"><span class="k">Or stake it by coordinates</span><p>Most crews now stake spirals from coordinates, with the alignment loaded in the data collector. The deflection table is still the best check. Inverse from the TS to a staked point and compare it with the table's deflection and distance, and check the long chords between the key points: 299.77 from TS to SC, 466.71 from SC to CS, and 299.77 from CS to ST. The tool gives each chord's bearing.</p></div>
+
+  <h2>Spirals in a deed</h2>
+  <p>Highway right-of-way descriptions follow the alignment, so they often include spirals:</p>
+  <div class="formula">thence along a spiral curve to the right, having a length
+of 300.00 feet, the long chord of which bears
+N 32°29'59" E, 299.77 feet;</div>
+  <p>A spiral has no single radius, so the long chord is the only part you can plot directly. The <a href="../deed-plotter.html" style="color:var(--flame)">Deed Plotter</a> plots a spiral along its long chord and adds a note that the sliver between the chord and the spiral isn't in the area. That sliver is small: 981 sq ft for each spiral in this example. Don't plot a spiral as a circular curve of its final radius, the way some descriptions seem to invite ("from a radius of infinity to a radius of 1,145.92 feet"). That counts 1,969 sq ft, about twice as much.</p>
+  <p>If you need the exact area, compute points along the spiral every 25 ft or so with the formulas above and put them in <a href="../area.html" style="color:var(--flame)">Area by Coordinates</a>.</p>
+
+  <div class="callout"><span class="k">Railroads are different</span><p>Railroads have their own spiral standard, the AREMA ten-chord spiral, with chord-definition degree of curve and their own tables. It's very close to the clothoid but not identical. On railroad work, use the railroad's tables and its definitions.</p></div>
+
+  <div class="callout"><span class="k">On the plat</span><p>Label the TS, SC, CS and ST with their stations. For each spiral, give its length, the spiral angle θs and the long chord's bearing and distance. For the circular curve, give R, Δc, the arc length and the chord. With unequal spirals, the two tangent lengths differ, so show both.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="plss.html">Townships, ranges and sections →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="three-norths.html">True, grid and magnetic north →</a> <a href="point-files.html">Working with point files →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
