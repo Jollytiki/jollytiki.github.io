@@ -96,6 +96,8 @@
   .notes li:has(a):hover { transform: translateX(3px); background: rgba(18,54,59,.95); border-left-color: var(--flame); }
   .notes li strong { color: var(--sand); display: block; }
   .notes li a:hover strong { color: var(--flame); }
+  .notegroup + .notegroup { margin-top: 1.6rem; }
+  .notegroup h3 { font-family: "JetBrains Mono", monospace; font-size: .8rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--torch); margin-bottom: .6rem; }
 
   footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2rem; color: var(--muted); font-size: .85rem; text-align: center; }
 
@@ -243,27 +245,45 @@
   <section id="notes">
     <h2>Field Notes</h2>
     <p class="sub">Write-ups on the stuff that's easier to learn from someone who's already been burned by it.</p>
-    <ul class="notes">
-      <li><a href="notes/civil3d-survey-figures.html"><strong>Civil 3D survey figure tips →</strong>Keeping figures, point groups and surfaces from turning into a mess.</a></li>
-      <li><a href="notes/civil3d-merge-surfaces.html"><strong>Merging surfaces in Civil 3D, step by step →</strong>Survey plus LiDAR in one existing-ground surface: paste order, datum checks and a clean seam.</a></li>
-      <li><a href="notes/coordinate-systems.html"><strong>Coordinate systems without the headache →</strong>State Plane, grid vs. ground and the scale factor in plain English.</a></li>
-      <li><a href="notes/grid-to-ground.html"><strong>Grid to ground, step by step →</strong>A worked example with the State Plane converter: combined factor, distances, bearings, coordinates and areas.</a></li>
-      <li><a href="notes/rtk-habits.html"><strong>RTK GNSS field habits →</strong>Bad fixes, base setups, check shots, rod heights and repeat observations: catching mistakes before the plat.</a></li>
-      <li><a href="notes/traverse-adjustment.html"><strong>Traverse adjustment, step by step →</strong>A worked loop from field angles to Compass-rule coordinates, with closure and precision.</a></li>
-      <li><a href="notes/area-by-coordinates.html"><strong>Area by coordinates, step by step →</strong>The shoelace method worked by hand, a quick independent check, curves, grid vs. ground, and honest decimals.</a></li>
-      <li><a href="notes/curve-layout.html"><strong>Laying out a curve, step by step →</strong>From the PI station to stakes: deflection table, chords, moving up and staking by coordinates.</a></li>
-      <li><a href="notes/spiral-curves.html"><strong>Spiral curves, step by step →</strong>From the PI to stakes: spiral angle, p and k, stations, deflection tables for both spirals, and spirals in deeds.</a></li>
-      <li><a href="notes/leveling.html"><strong>Running a level loop, step by step →</strong>The HI method, the arithmetic check, misclosure and adjustment, and the two-peg test.</a></li>
-      <li><a href="notes/basis-of-bearings.html"><strong>Rotating to a record basis of bearings →</strong>Find the rotation from found monuments, apply it without the quadrant trap, and check the deed.</a></li>
-      <li><a href="notes/boundary-evidence.html"><strong>Order of evidence for boundaries →</strong>Monuments, adjoiners, bearings, distances and area: which call wins, and why.</a></li>
-      <li><a href="notes/plss.html"><strong>Townships, ranges and sections →</strong>Reading a PLSS description, subdividing a section and restoring a lost corner by proportion.</a></li>
-      <li><a href="notes/lost-corner-intersection.html"><strong>Reestablishing a corner by intersection →</strong>Bearing-bearing, distance-distance and bearing-distance compared, and why one of them is a trap.</a></li>
-      <li><a href="notes/reading-deeds.html"><strong>Reading and checking a deed description →</strong>Pull out the calls, mapcheck it, and use the error of closure to find the typo.</a></li>
-      <li><a href="notes/deed-plotter.html"><strong>Finding deed typos with the Deed Plotter →</strong>Clean up scanned text, check how it was read, and work through a deed with two mistakes.</a></li>
-      <li><a href="notes/three-norths.html"><strong>True, grid and magnetic north →</strong>Declination, convergence and converting bearings between them, with a phone as a field compass.</a></li>
-      <li><a href="notes/point-files.html"><strong>Working with point files →</strong>Bulk State Plane conversion, loading points, courses and level notes from a file, and fixing skipped lines.</a></li>
-      <li><a href="notes/old-surveys.html"><strong>How they surveyed it back then →</strong>Chains, compasses and the old plats we still retrace today.</a></li>
-    </ul>
+    <div class="notegroup">
+      <h3>Boundary &amp; deeds</h3>
+      <ul class="notes">
+        <li><a href="notes/reading-deeds.html"><strong>Reading and checking a deed description →</strong>Pull out the calls, mapcheck it, and use the error of closure to find the typo.</a></li>
+        <li><a href="notes/deed-plotter.html"><strong>Finding deed typos with the Deed Plotter →</strong>Clean up scanned text, check how it was read, and work through a deed with two mistakes.</a></li>
+        <li><a href="notes/boundary-evidence.html"><strong>Order of evidence for boundaries →</strong>Monuments, adjoiners, bearings, distances and area: which call wins, and why.</a></li>
+        <li><a href="notes/plss.html"><strong>Townships, ranges and sections →</strong>Reading a PLSS description, subdividing a section and restoring a lost corner by proportion.</a></li>
+        <li><a href="notes/lost-corner-intersection.html"><strong>Reestablishing a corner by intersection →</strong>Bearing-bearing, distance-distance and bearing-distance compared, and why one of them is a trap.</a></li>
+        <li><a href="notes/basis-of-bearings.html"><strong>Rotating to a record basis of bearings →</strong>Find the rotation from found monuments, apply it without the quadrant trap, and check the deed.</a></li>
+        <li><a href="notes/old-surveys.html"><strong>How they surveyed it back then →</strong>Chains, compasses and the old plats we still retrace today.</a></li>
+      </ul>
+    </div>
+    <div class="notegroup">
+      <h3>Field &amp; construction</h3>
+      <ul class="notes">
+        <li><a href="notes/traverse-adjustment.html"><strong>Traverse adjustment, step by step →</strong>A worked loop from field angles to Compass-rule coordinates, with closure and precision.</a></li>
+        <li><a href="notes/leveling.html"><strong>Running a level loop, step by step →</strong>The HI method, the arithmetic check, misclosure and adjustment, and the two-peg test.</a></li>
+        <li><a href="notes/curve-layout.html"><strong>Laying out a curve, step by step →</strong>From the PI station to stakes: deflection table, chords, moving up and staking by coordinates.</a></li>
+        <li><a href="notes/spiral-curves.html"><strong>Spiral curves, step by step →</strong>From the PI to stakes: spiral angle, p and k, stations, deflection tables for both spirals, and spirals in deeds.</a></li>
+        <li><a href="notes/rtk-habits.html"><strong>RTK GNSS field habits →</strong>Bad fixes, base setups, check shots, rod heights and repeat observations: catching mistakes before the plat.</a></li>
+      </ul>
+    </div>
+    <div class="notegroup">
+      <h3>Coordinates &amp; computations</h3>
+      <ul class="notes">
+        <li><a href="notes/coordinate-systems.html"><strong>Coordinate systems without the headache →</strong>State Plane, grid vs. ground and the scale factor in plain English.</a></li>
+        <li><a href="notes/grid-to-ground.html"><strong>Grid to ground, step by step →</strong>A worked example with the State Plane converter: combined factor, distances, bearings, coordinates and areas.</a></li>
+        <li><a href="notes/three-norths.html"><strong>True, grid and magnetic north →</strong>Declination, convergence and converting bearings between them, with a phone as a field compass.</a></li>
+        <li><a href="notes/area-by-coordinates.html"><strong>Area by coordinates, step by step →</strong>The shoelace method worked by hand, a quick independent check, curves, grid vs. ground, and honest decimals.</a></li>
+        <li><a href="notes/point-files.html"><strong>Working with point files →</strong>Bulk State Plane conversion, loading points, courses and level notes from a file, and fixing skipped lines.</a></li>
+      </ul>
+    </div>
+    <div class="notegroup">
+      <h3>Civil 3D</h3>
+      <ul class="notes">
+        <li><a href="notes/civil3d-survey-figures.html"><strong>Civil 3D survey figure tips →</strong>Keeping figures, point groups and surfaces from turning into a mess.</a></li>
+        <li><a href="notes/civil3d-merge-surfaces.html"><strong>Merging surfaces in Civil 3D, step by step →</strong>Survey plus LiDAR in one existing-ground surface: paste order, datum checks and a clean seam.</a></li>
+      </ul>
+    </div>
   </section>
 
   <section id="community">
