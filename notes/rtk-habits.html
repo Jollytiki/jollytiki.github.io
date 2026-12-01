@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M6zLAIivTVMpEoUudkxZ1DNtwihwWHGf6MuDkBRrXFE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTK GNSS Field Habits | Jolly Tiki</title>
+<meta name="description" content="Field habits that catch RTK GNSS mistakes: bad fixes, base setup, check shots on independent control, rod heights, repeat observations, heights and localizations.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Field</div>
+  <h1>RTK GNSS field habits</h1>
+  <p class="lede">RTK gives you centimeter coordinates in seconds, and it gives you wrong ones just as fast, with no warning. These are the habits that catch the mistakes before they reach the plat.</p>
+
+  <div class="callout"><span class="k">Read this first</span><p>This is general practice, not a standard. Your state's rules, your client's specs and your equipment's manual come first. NGS publishes guidelines for real-time GNSS surveys that are worth reading in full.</p></div>
+
+  <h2>What "fixed" means, and doesn't</h2>
+  <p>An RTK rover solves for the exact number of carrier wavelengths between it and each satellite. When it settles on whole numbers it's confident in, it reports a <strong>fixed</strong> solution, good to a centimeter or two. Before that it's <strong>float</strong>, good to a few decimeters at best. Never store a boundary or control point on a float.</p>
+  <p>But a fix can be wrong. Under trees, next to a building or in a narrow street, signals bounce (multipath) and the rover can settle on the wrong whole numbers. That's a <strong>bad fix</strong>. The controller still says FIXED, and its precision estimate can still look great, because it's the receiver grading its own work. A bad fix is typically off by a few tenths of a foot, sometimes more. The only way to catch it is to measure something you already know, or to measure the same point again independently.</p>
+
+  <h2>Before you leave the office</h2>
+  <ul>
+    <li><strong>The coordinate system.</strong> Check the zone, the datum and its realization (for example NAD83(2011)), and the epoch. Coordinates of the same point on older realizations, like NAD83(1986) or a HARN, can differ by a few tenths of a foot to over a meter. If your RTK network broadcasts one and your old control is on another, they won't agree.</li>
+    <li><strong>The foot.</strong> US survey foot or international foot. They differ by only 2 parts per million, but State Plane coordinates are in the millions of feet, so the wrong foot moves the coordinates themselves by several feet. At a northing of 1,700,000, it's 3.4 ft.</li>
+    <li><strong>The geoid model.</strong> GNSS measures ellipsoid heights. Elevations come from subtracting the geoid height, using a model like GEOID18 for NAD83(2011) to NAVD 88. The wrong model, or none, gives elevations off by anywhere from centimeters to 100 ft or more.</li>
+    <li><strong>The control.</strong> Bring coordinates for at least two known points on or near the site, on the same system as the job.</li>
+  </ul>
+  <p>NGS is replacing NAD83 and NAVD 88 with new reference frames. When your network, software or client moves to them, coordinates and heights will shift, by about a meter or more in places. Know which system every job is on, and write it down.</p>
+
+  <h2>Setting up a base</h2>
+  <p>If you run your own base instead of a network:</p>
+  <ul>
+    <li><strong>Set it on a known point,</strong> and pick the point's coordinates from the job file. Don't type them. A typo moves every point you measure all day by the same amount, and the rover won't know.</li>
+    <li><strong>Measure the antenna height twice, in two units.</strong> Once in feet and once in meters, by two different people if you can, then compare. Tell the controller exactly what you measured to (the antenna's reference point, the measure-up mark, the bottom of the mount) and whether it's slant or vertical. A wrong base height moves every elevation all day by the same amount.</li>
+    <li><strong>Pick the right antenna model</strong> in the controller, so its phase center offsets are applied.</li>
+    <li><strong>Keep the rover within range.</strong> RTK error grows with distance from the base, about 1 part per million on top of a centimeter or so. Many crews keep it under about 6 miles (10 km).</li>
+  </ul>
+
+  <h2>Start and end on a check shot</h2>
+  <p>Before you measure anything, shoot a known point and compare. The important part: <strong>check on a point that wasn't used to set up the base or the localization.</strong> If you check on the base point itself, a wrong base coordinate or height checks perfectly, because the error is in both.</p>
+  <p>Here's one day's check shots against two control points. The differences are measured minus known, in feet:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Time</th><th>Point</th><th>ΔN</th><th>ΔE</th><th>ΔZ</th><th>Verdict</th></tr>
+    <tr><td class="num">07:42</td><td>CP-101 (base)</td><td class="num">+0.02</td><td class="num">−0.01</td><td class="num">+0.03</td><td>Fine, but proves little</td></tr>
+    <tr><td class="num">07:51</td><td>CP-102</td><td class="num">+0.01</td><td class="num">+0.02</td><td class="num">−0.02</td><td>Good. Independent check.</td></tr>
+    <tr><td class="num">11:20</td><td>CP-102</td><td class="num">+0.02</td><td class="num">0.00</td><td class="num">+1.44</td><td>Rod height wrong</td></tr>
+    <tr><td class="num">15:55</td><td>CP-102</td><td class="num">−0.01</td><td class="num">+0.02</td><td class="num">+0.04</td><td>Good. Day closes.</td></tr>
+  </table></div>
+  <p>The 11:20 shot is the classic. North and east are fine, but the elevation is off by 1.44 ft. Someone ran the rod up to 8.00 ft to clear a fence, and the controller still said 2.000 m (6.56 ft). 8.00 − 6.56 = 1.44. Every elevation since the rod changed is 1.44 ft high. The fix is easy, but only if you know when it happened, so log every rod height change. A midday check shot limits how far back you have to look.</p>
+  <p>Set your own tolerances from your equipment's specs and the job. As a starting point, many crews use something like 0.05 ft horizontal and 0.08 ft vertical on a check shot.</p>
+
+  <h2>Shooting points</h2>
+  <ul>
+    <li><strong>Check the rod's bubble.</strong> A bubble that's out of adjustment tilts every shot the same way. At 6.56 ft, a 0.5° tilt moves the point 0.06 ft. Check it against a plumb line or a total station regularly, and use a bipod on anything that matters.</li>
+    <li><strong>Occupy long enough.</strong> A few seconds is fine for topo. For control and boundary corners, average for a minute or more on a bipod.</li>
+    <li><strong>Watch the sky.</strong> More satellites and a lower PDOP are better. Be suspicious when the satellite count drops, PDOP climbs, or the fix keeps dropping and coming back.</li>
+    <li><strong>Stay out of the trees.</strong> Canopy and buildings cause bad fixes. For a corner under trees, set two control points out in the open with GNSS and run a total station to the corner. It's slower and it's right.</li>
+  </ul>
+
+  <h2>Measure it twice, independently</h2>
+  <p>For control and boundary corners, measure each point twice with <strong>independent fixes</strong>: dump the fix and let the rover re-initialize, or better, come back hours later when the satellites have moved. Two shots from the same fix aren't independent. They share any error the fix has.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Point</th><th>Where</th><th>ΔN</th><th>ΔE</th><th>Difference</th><th>Verdict</th></tr>
+    <tr><td>512</td><td>Open field</td><td class="num">+0.03</td><td class="num">−0.02</td><td class="num">0.04</td><td>Good. Average them.</td></tr>
+    <tr><td>515</td><td>Near the tree line</td><td class="num">+0.21</td><td class="num">−0.17</td><td class="num">0.27</td><td>One of them is a bad fix</td></tr>
+  </table></div>
+  <p>The <a href="../inverse.html" style="color:var(--flame)">Inverse</a> tool gives the difference between two shots. For point 515, you can't tell which shot is wrong. Measure it a third time, or better, get it with a total station from good control.</p>
+
+  <h2>Heights</h2>
+  <p>GNSS elevations are only as good as the geoid model under them, and vertical error runs about twice horizontal. For work where elevations matter, like drainage, floodplain or a benchmark, check against a known benchmark, and consider running levels instead. See <a href="leveling.html" style="color:var(--flame)">Running a level loop</a>.</p>
+
+  <h2>Localizations</h2>
+  <p>A localization (or site calibration) fits your GNSS positions to local control. It's useful, and easy to get wrong:</p>
+  <ul>
+    <li>Use at least four control points, spread <strong>around</strong> the site. Don't work outside the area they surround. A localization fitted on one side of a site can be tenths off on the other.</li>
+    <li>Look at the residuals. One point much worse than the rest is probably a bad control coordinate or a disturbed monument. Find out which before you drop it.</li>
+    <li>Look at the scale. It should be close to the combined factor for the site. A scale far from that means a bad point, or control that isn't on the system you think it is. See <a href="grid-to-ground.html" style="color:var(--flame)">Grid to ground</a> and <a href="coordinate-systems.html" style="color:var(--flame)">Coordinate systems without the headache</a>.</li>
+  </ul>
+
+  <h2>End of the day</h2>
+  <ul>
+    <li>Close on a check shot, like the 15:55 one above.</li>
+    <li>Export the raw data and the job file, not just a point file. The raw data has the fix status, precisions, antenna heights and times for every shot.</li>
+    <li>Note the base setup, antenna heights, rod height changes and anything odd, like a fix that kept dropping. The office can't see the trees.</li>
+  </ul>
+
+  <div class="callout"><span class="k">Every day</span><p>Right system, right foot, right geoid. Base on a known point, picked not typed, with the height measured twice in two units. Check shot on a different known point at the start, midday and end. Log every rod height change. Two independent fixes on every control point and corner. Total station under the trees.</p></div>
+
+  <div class="callout"><span class="k">On the plat</span><p>State the coordinate system, datum and realization, epoch, units (which foot), geoid model, and whether coordinates are grid or ground. Say whether you used a base or a network, which control you held, and how the work was checked.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="area-by-coordinates.html">Area by coordinates, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="spiral-curves.html">Spiral curves, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="plss.html">Townships, ranges and sections →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="three-norths.html">True, grid and magnetic north →</a> <a href="point-files.html">Working with point files →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

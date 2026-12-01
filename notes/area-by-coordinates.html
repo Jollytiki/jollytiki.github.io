@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M6zLAIivTVMpEoUudkxZ1DNtwihwWHGf6MuDkBRrXFE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Area by Coordinates, Step by Step | Jolly Tiki</title>
+<meta name="description" content="How the coordinate (shoelace) method computes area, a hand check with Heron's formula, curve segments, grid versus ground area, and how precise the answer really is.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Tools</div>
+  <h1>Area by coordinates, step by step</h1>
+  <p class="lede">How the coordinate method turns a list of corners into square feet and acres, how to check it by hand, how to handle curves and grid versus ground, and how many decimals the answer really deserves.</p>
+
+  <p>This note works the parcel that loads by default in the <a href="../area.html" style="color:var(--flame)">Area by Coordinates</a> tool, so you can follow along.</p>
+
+  <h2>The example parcel</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Point</th><th>Northing</th><th>Easting</th></tr>
+    <tr><td>1</td><td class="num">5,000.00</td><td class="num">5,000.00</td></tr>
+    <tr><td>2</td><td class="num">5,245.67</td><td class="num">5,132.89</td></tr>
+    <tr><td>3</td><td class="num">5,198.12</td><td class="num">5,401.55</td></tr>
+    <tr><td>4</td><td class="num">4,962.30</td><td class="num">5,355.20</td></tr>
+  </table></div>
+  <p>The tool gives <strong>78,915.64 sq ft, 1.8117 acres</strong>, a perimeter of 1,149.67 ft, and says the points run clockwise. Here's where those numbers come from.</p>
+
+  <h2>Step 1: Put the points in order</h2>
+  <p>The points have to go around the boundary in order, either clockwise or counterclockwise. You don't need to repeat the first point at the end, since the figure closes back to it.</p>
+  <p>If two points are out of order, two courses cross and the figure becomes a bow-tie. The formula still returns a number, but it's the difference between the two loops, not the area. The tool warns you when courses cross. On paper, sketch the points before you trust the answer.</p>
+
+  <h2>Step 2: The formula</h2>
+  <p>The coordinate method, also called the shoelace formula, cross-multiplies each point with the next one:</p>
+  <div class="formula">2A = Σ (E₁ × N₂ − E₂ × N₁)    around the whole figure</div>
+  <p>The numbers get big with real coordinates, so shift them first. Subtract point 1's coordinates from every point. Area doesn't change when you slide the whole figure, and with point 1 at 0, 0, two of the four products drop out:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Course</th><th>E₁ × N₂</th><th>E₂ × N₁</th><th>Difference</th></tr>
+    <tr><td>1 → 2</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">0.00</td></tr>
+    <tr><td>2 → 3</td><td class="num">132.89 × 198.12 = 26,328.17</td><td class="num">401.55 × 245.67 = 98,648.79</td><td class="num">−72,320.62</td></tr>
+    <tr><td>3 → 4</td><td class="num">401.55 × −37.70 = −15,138.44</td><td class="num">355.20 × 198.12 = 70,372.22</td><td class="num">−85,510.66</td></tr>
+    <tr><td>4 → 1</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">0.00</td></tr>
+    <tr><td><strong>Sum</strong></td><td></td><td></td><td class="num"><strong>−157,831.28</strong></td></tr>
+  </table></div>
+  <div class="formula">A = |−157,831.28| / 2 = 78,915.64 sq ft
+78,915.64 / 43,560 = 1.8117 acres</div>
+  <p>The sign tells you the direction. With this arrangement, clockwise comes out negative and counterclockwise positive. Either way, the area is the size of the number.</p>
+  <p>In metric: one US survey foot is 1200/3937 m, so 78,915.64 sq ft is 7,331.53 m², or 0.7332 hectares.</p>
+
+  <h2>Step 3: Check it another way</h2>
+  <p>Coordinates are easy to mistype, and a typo in one gives a confident wrong area. Two quick checks:</p>
+  <ul>
+    <li><strong>Run it backwards.</strong> Enter the points in the opposite order. You should get the same area with the opposite sign. A different size means a point is out of order.</li>
+    <li><strong>Split it into triangles.</strong> Draw the diagonal from 1 to 3 and use Heron's formula on each triangle, from the side lengths alone. That's a fully independent check, since it doesn't use the coordinates directly.</li>
+  </ul>
+  <div class="formula">s = (a + b + c) / 2        Area = √( s (s − a)(s − b)(s − c) )
+
+Triangle 1-2-3: 279.31, 272.84, 447.77  →  36,161.04
+Triangle 1-3-4: 447.77, 240.33, 357.20  →  42,755.56
+Total                                       78,916.60</div>
+  <p>That's within about a square foot of 78,915.64. The difference comes from rounding the sides to 0.01 ft, which Heron's formula is sensitive to on long, thin triangles. A mistyped coordinate would be off by far more. Get the side lengths with the <a href="../inverse.html" style="color:var(--flame)">Inverse</a> tool.</p>
+
+  <h2>Curves</h2>
+  <p>The coordinate method only knows straight lines. For a boundary with a curve, use the chord in the point list, then add or subtract the <strong>segment</strong>, the sliver between the chord and the arc:</p>
+  <div class="formula">Segment = R² / 2 × (Δ − sin Δ)      with Δ in radians</div>
+  <p>Walking the boundary clockwise, a curve to the right bulges out of the parcel, so add its segment. A curve to the left cuts in, so subtract it. Counterclockwise, it's the other way around.</p>
+  <p>The <a href="../deed-plotter.html" style="color:var(--flame)">Deed Plotter</a>'s "Lot with a curve" example has a 50 ft radius and a 90° central angle, running clockwise and curving right:</p>
+  <div class="formula">Chord figure:  11,099.98 sq ft
+Segment:  50² / 2 × (1.570796 − 1) = 713.50 sq ft
+Total:  11,813.47 sq ft</div>
+  <p>That matches the "11,813 square feet" in the deed, and the Deed Plotter does the segment for you. A spiral is different: it has no single radius, so plot it along its long chord, as covered in <a href="spiral-curves.html" style="color:var(--flame)">Spiral curves</a>.</p>
+
+  <h2>Grid area or ground area?</h2>
+  <p>The coordinate method gives the area on whatever surface the coordinates are on. From State Plane coordinates, that's grid area. To get ground area, divide by the combined factor <em>squared</em>:</p>
+  <div class="formula">Ground area = Grid area ÷ CF²</div>
+  <p>With the combined factor from <a href="grid-to-ground.html" style="color:var(--flame)">Grid to ground, step by step</a>, 0.99974802, this parcel's 78,915.64 sq ft on the grid is 78,955.43 sq ft on the ground. That's 39.79 sq ft more, and 1.8126 acres instead of 1.8117. Say on the plat which one you're showing.</p>
+
+  <h2>How precise is the area?</h2>
+  <p>Move one corner a little and see what happens. If point 3 moves 0.10 ft straight out from the line joining its neighbors, points 2 and 4, the area changes by half that line's length times the move:</p>
+  <div class="formula">ΔA = ½ × 360.17 × 0.10 = 18.01 sq ft</div>
+  <p>A tenth of a foot on one corner is 18 sq ft, or 0.0004 acres. So for a parcel like this, giving the area to the square foot or to 0.001 acre (43.56 sq ft) is honest. Giving it to 0.00001 acre claims more than the corners can support.</p>
+  <p>The same goes for an unadjusted traverse. If the boundary doesn't close, the area depends on where you let the misclosure fall. Adjust it first with the <a href="../traverse.html" style="color:var(--flame)">Traverse Adjustment</a> tool, as in <a href="traverse-adjustment.html" style="color:var(--flame)">Traverse adjustment, step by step</a>, then compute the area from the adjusted coordinates.</p>
+
+  <div class="callout"><span class="k">Deed area is the weakest call</span><p>When your computed area doesn't match the deed's "containing 1.81 acres, more or less," the corners you hold still control. Area is the last thing to give way, as covered in <a href="boundary-evidence.html" style="color:var(--flame)">Order of evidence for boundaries</a>. The exception is a conveyance by quantity, like "the north 2 acres," where the area is the whole description.</p></div>
+
+  <div class="callout"><span class="k">On the plat</span><p>Give the area in square feet and acres (or square meters and hectares), say whether it's grid or ground, and for ground, give the combined factor. If the boundary includes curves, the area should include their segments, not just the chords.</p></div>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a> <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="rtk-habits.html">RTK GNSS field habits →</a> <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="spiral-curves.html">Spiral curves, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="plss.html">Townships, ranges and sections →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="three-norths.html">True, grid and magnetic north →</a> <a href="point-files.html">Working with point files →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
