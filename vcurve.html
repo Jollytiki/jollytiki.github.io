@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AKcN4jaOAtjXe1CEPmtom4I7E7bjADkFX/dE2xI6JfA=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertical Curve Calculator — BVC, EVC, High &amp; Low Point, Station Elevations | Jolly Tiki</title>
+<meta name="description" content="Free vertical curve calculator for surveyors: enter the PVI, the grades in and out and the curve length, and get the BVC and EVC, K value, high or low point, and curve elevations at every station.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.5;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 900px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.6rem);
+       text-shadow: 0 3px 0 var(--wood-dark); margin: 1rem 0 .3rem; }
+  .lede { color: var(--muted); margin-bottom: 1.5rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+  .panel h2 { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .6rem; font-weight: 700; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .2rem; }
+  label b { color: var(--sand); font-family: "JetBrains Mono", monospace; }
+  input, select { width: 100%; padding: .6rem .7rem; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--deep); color: var(--sand); font-family: "JetBrains Mono", monospace; font-size: 1rem; }
+  input:focus, select:focus { outline: 2px solid var(--torch); outline-offset: 1px; }
+  input.bad { border-color: var(--hibiscus); }
+  button { cursor: pointer; padding: .55rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: transparent;
+    color: var(--sand); font-family: inherit; font-weight: 600; }
+  button:hover { border-color: var(--torch); color: var(--flame); }
+  .fields { display: grid; gap: .7rem 1rem; margin-bottom: 1rem; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); margin-bottom: .9rem; }
+  .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .copied { color: var(--leaf); font-weight: 600; align-self: center; opacity: 0; transition: opacity .2s; }
+  .err { color: var(--hibiscus); font-weight: 600; margin-top: .8rem; display: none; }
+  .warn { color: var(--torch); font-weight: 600; margin-top: .6rem; display: none; }
+  .info { color: var(--muted); margin-top: .8rem; }
+  .results { margin-top: 1.25rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; }
+  .big { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+  .big .k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .3rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td { padding: .4rem .2rem; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--muted); }
+  td:first-child b { color: var(--sand); font-family: "JetBrains Mono", monospace; margin-right: .35rem; }
+  td:last-child { text-align: right; font-family: "JetBrains Mono", monospace; cursor: pointer; white-space: nowrap; }
+  td:last-child:hover { color: var(--flame); }
+  tr.sep td { border-bottom: 1px dashed var(--line); padding: .15rem; }
+  svg.diag { width: 100%; height: auto; display: block; }
+  svg.diag text { font-family: "JetBrains Mono", monospace; font-size: 12px; fill: var(--sand); }
+  .how { margin-top: 2rem; color: var(--muted); }
+  .how h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.15rem; margin-bottom: .5rem; }
+  .how p { margin-bottom: .6rem; }
+  .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .how a { color: var(--flame); }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  .fields.vc { grid-template-columns: repeat(3, 1fr); }
+  .fields.look { grid-template-columns: 1fr 1fr; }
+  .stations { margin-top: 1rem; overflow-x: auto; }
+  .stations table { font-size: .9rem; }
+  .stations th { text-align: right; color: var(--muted); font-weight: 600; padding: .35rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .stations th:first-child, .stations td:first-child { text-align: left; }
+  .stations td, .stations td:last-child { text-align: right; font-family: "JetBrains Mono", monospace; padding: .35rem .5rem; white-space: nowrap; color: var(--sand); cursor: default; }
+  .stations td:last-child:hover { color: var(--sand); }
+  .stations td.lbl { font-family: "Karla", sans-serif; color: var(--flame); }
+  @media (max-width: 760px) {
+    .fields.vc { grid-template-columns: 1fr 1fr; }
+    .results, .opts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/">← All tools</a>
+  </header>
+
+  <h1>Vertical Curve</h1>
+  <p class="lede">Enter the PVI, the grades in and out and the curve length. Get the BVC, EVC, high or low point, and the curve elevation at every station. Click any result to copy it.</p>
+
+  <div class="panel">
+    <h2>Curve</h2>
+    <div class="fields vc">
+      <div><label for="pvi">PVI station</label><input id="pvi" spellcheck="false" autocomplete="off" placeholder="25+00"></div>
+      <div><label for="zpvi">PVI elevation</label><input id="zpvi" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="len"><b>L</b> Curve length</label><input id="len" inputmode="decimal" autocomplete="off" placeholder="or give K"></div>
+      <div><label for="g1"><b>g₁</b> Grade in (%)</label><input id="g1" spellcheck="false" autocomplete="off" placeholder="+2.50"></div>
+      <div><label for="g2"><b>g₂</b> Grade out (%)</label><input id="g2" spellcheck="false" autocomplete="off" placeholder="-1.50"></div>
+      <div><label for="kval"><b>K</b> Length per 1% (if no L)</label><input id="kval" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <h2>Optional: elevation at a station</h2>
+    <div class="fields look">
+      <div><label for="qsta">Station</label><input id="qsta" spellcheck="false" autocomplete="off" placeholder="24+35.50"></div>
+      <div><label for="interval">Station table every</label>
+        <select id="interval"><option value="10">10</option><option value="20">20</option><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select>
+      </div>
+    </div>
+    <div class="opts">
+      <div>
+        <label for="dp">Elevation decimals</label>
+        <select id="dp"><option value="2" selected>0.01</option><option value="3">0.001</option></select>
+      </div>
+      <div>
+        <label for="sdp">Station decimals</label>
+        <select id="sdp"><option value="2" selected>0.01</option><option value="3">0.001</option></select>
+      </div>
+      <div>
+        <label for="extra">Extra rows in the table</label>
+        <select id="extra"><option value="pvi" selected>PVI and high/low point</option><option value="none">Even stations only</option></select>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="copy" type="button">Copy all</button>
+      <button id="csv" type="button">Download CSV</button>
+      <button id="example" type="button">Example</button>
+      <button id="clear" type="button">Clear</button>
+      <span class="copied" id="copied">Copied!</span>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="results">
+    <div class="big">
+      <div class="k">Curve data</div>
+      <table id="out"></table>
+    </div>
+    <div class="big">
+      <svg class="diag" id="diag" viewBox="0 0 360 260" role="img" aria-label="Profile sketch of the vertical curve"></svg>
+    </div>
+  </div>
+
+  <div class="big stations">
+    <div class="k">Stations</div>
+    <table id="sta"></table>
+  </div>
+
+  <div class="how">
+    <h2>How it works</h2>
+    <p>This is the standard symmetric parabolic curve: the PVI sits at the middle, so the <b>BVC</b> is <code>L/2</code> back and the <b>EVC</b> is <code>L/2</code> ahead. Grades are in percent, rising in the direction of stationing: <code>+2.5</code> climbs, <code>-1.5</code> falls. Stations can be <code>25+00</code> or <code>2500</code>. Use one length unit for everything.</p>
+    <p>The elevation at a distance <code>x</code> past the BVC is <code>z = z<sub>BVC</sub> + g₁·x + (g₂ − g₁)·x² / (2L)</code>, with the grades as decimals. The <b>offset</b> column is the curve elevation minus the tangent elevation. It's zero at the BVC and EVC and largest at the PVI, where it's <code>e = A·L / 800</code>, with <code>A = g₂ − g₁</code> in percent.</p>
+    <p><b>A</b> negative is a crest, positive is a sag. <b>K</b> = <code>L / |A|</code> is the length of curve for each 1% change in grade, the number design standards give for sight distance. Enter K instead of L and the length comes from it. <b>r</b> is the rate of change of grade per 100 units.</p>
+    <p>The <b>high or low point</b> is where the grade passes through zero, at <code>x = −g₁·L / A</code> from the BVC. It only falls on the curve when the grades have opposite signs (or one is flat). When they have the same sign, the curve keeps climbing or falling the whole way and the highest or lowest point is at the BVC or EVC.</p>
+    <p>The elevation lookup works off the curve too: before the BVC it follows the grade in, past the EVC the grade out. Unequal-tangent (asymmetric) curves aren't covered. For the horizontal side of the alignment, see the <a href="curve.html">Circular Curve Solver</a> and the <a href="spiral.html">Spiral Curve</a> calculator.</p>
+  </div>
+
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
+</div>
+
+<script>
+// ===== MATH START =====
+// Symmetric parabolic vertical curve. Formulas follow VerticalProfile in survey-app-tauri (src/js/profile.js).
+function toNum(s) {
+  if (typeof s === 'number') return s;
+  const t = String(s).replace(/,/g, '').replace(/−/g, '-').trim();
+  if (t === '' || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return NaN;
+  return parseFloat(t);
+}
+// "+2.5", "-1.5%", "−1.5" -> percent as a number; undefined when blank
+function parseGrade(t) {
+  t = String(t).trim().replace(/%$/, '').trim();
+  return t === '' ? undefined : toNum(t);
+}
+// "12+34.56" or "1234.56" -> 1234.56; undefined when blank, NaN when unreadable
+function parseStation(t) {
+  t = String(t).replace(/,/g, '').replace(/−/g, '-').trim();
+  if (t === '') return undefined;
+  const m = /^([-+]?)(\d+)\s*\+\s*(\d+(?:\.\d*)?)$/.exec(t);
+  if (m) { const v = Number(m[2]) * 100 + Number(m[3]); return m[1] === '-' ? -v : v; }
+  const n = toNum(t);
+  return isFinite(n) ? n : NaN;
+}
+function fmtStation(v, dp) {
+  const neg = v < 0, f = Math.pow(10, dp);
+  const u = Math.round(Math.abs(v) * f);
+  const hund = Math.floor(u / (100 * f)), rest = (u - hund * 100 * f) / f;
+  return (neg ? '−' : '') + hund + '+' + rest.toFixed(dp).padStart(3 + dp, '0');
+}
+// pvi: station, z: PVI elevation, g1/g2: grades in percent, L: curve length (> 0)
+function vcurve(pvi, z, g1p, g2p, L) {
+  const g1 = g1p / 100, g2 = g2p / 100, A = g2 - g1;
+  const bvc = pvi - L / 2, evc = pvi + L / 2;
+  const zBvc = z - g1 * L / 2, zEvc = z + g2 * L / 2;
+  const tangentAt = s => z + (s <= pvi ? g1 : g2) * (s - pvi);
+  const elevAt = s => {
+    if (s <= bvc) return z + g1 * (s - pvi);
+    if (s >= evc) return z + g2 * (s - pvi);
+    const x = s - bvc;
+    return zBvc + g1 * x + A * x * x / (2 * L);
+  };
+  const gradeAt = s => (s <= bvc ? g1 : s >= evc ? g2 : g1 + A * (s - bvc) / L) * 100;
+  // High or low point: where the grade is zero, if that's on the curve
+  let turn = null;
+  if (A !== 0) {
+    const x = -g1 * L / A;
+    if (x >= -1e-9 && x <= L + 1e-9) {
+      const s = bvc + Math.min(L, Math.max(0, x));
+      turn = { station: s, elevation: elevAt(s), kind: A < 0 ? 'high' : 'low' };
+    }
+  }
+  return {
+    pvi, z, g1: g1p, g2: g2p, L, A: g2p - g1p,
+    K: A === 0 ? Infinity : L / Math.abs(g2p - g1p),
+    r: (g2p - g1p) / (L / 100),
+    e: A * L / 8,
+    bvc, evc, zBvc, zEvc, turn,
+    kind: A < 0 ? 'Crest' : A > 0 ? 'Sag' : 'None (same grades)',
+    tangentAt, elevAt, gradeAt
+  };
+}
+// Rows for the station table: BVC, every even station on the curve, the PVI and turning point if wanted, EVC
+function stationRows(c, interval, extras) {
+  const list = [{ s: c.bvc, lbl: 'BVC' }, { s: c.evc, lbl: 'EVC' }];
+  if (extras) {
+    list.push({ s: c.pvi, lbl: 'PVI' });
+    if (c.turn && c.turn.station > c.bvc + 1e-6 && c.turn.station < c.evc - 1e-6) list.push({ s: c.turn.station, lbl: c.turn.kind === 'high' ? 'High pt' : 'Low pt' });
+  }
+  const first = Math.floor(c.bvc / interval + 1e-9) * interval + interval;
+  for (let s = first; s < c.evc - 1e-6; s += interval) {
+    if (!list.some(r => Math.abs(r.s - s) < 1e-6)) list.push({ s, lbl: '' });
+    if (list.length > 2000) break;
+  }
+  list.sort((a, b) => a.s - b.s);
+  return list.map(r => ({ station: r.s, label: r.lbl, tangent: c.tangentAt(r.s), offset: c.elevAt(r.s) - c.tangentAt(r.s), elevation: c.elevAt(r.s), grade: c.gradeAt(r.s) }));
+}
+// ===== MATH END =====
+if (typeof module !== 'undefined') module.exports = { vcurve, stationRows, parseStation, parseGrade, fmtStation };
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  let lastText = '', lastCsv = '';
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const fx = (v, dp) => isFinite(v) ? v.toFixed(dp) : '—';
+  const sgn = (v, dp) => isFinite(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dp) : '—';
+  function showMsg(id, m) { $(id).textContent = m || ''; $(id).style.display = m ? 'block' : 'none'; }
+
+  function diagram(c, dp) {
+    const svg = $('diag'), W = 360, H = 260, pad = 30;
+    if (!c) { svg.innerHTML = '<text x="180" y="130" text-anchor="middle" style="fill:#a9bfb9">Enter the curve to see its profile</text>'; return; }
+    const ext = c.L * 0.25, s0 = c.bvc - ext, s1 = c.evc + ext;
+    const pts = [];
+    for (let i = 0; i <= 120; i++) { const s = s0 + (s1 - s0) * i / 120; pts.push([s, c.elevAt(s)]); }
+    const zs = pts.map(p => p[1]).concat([c.z]);
+    let z0 = Math.min(...zs), z1 = Math.max(...zs);
+    if (z1 - z0 < 1e-6) { z0 -= 1; z1 += 1; }
+    const X = s => pad + (s - s0) / (s1 - s0) * (W - 2 * pad);
+    const Y = z => H - pad - 14 - (z - z0) / (z1 - z0) * (H - 2 * pad - 28);
+    let out = '';
+    out += '<line x1="' + X(s0).toFixed(1) + '" y1="' + Y(c.z + c.g1 / 100 * (s0 - c.pvi)).toFixed(1) + '" x2="' + X(c.pvi).toFixed(1) + '" y2="' + Y(c.z).toFixed(1) + '" stroke="#ff8a3d" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    out += '<line x1="' + X(c.pvi).toFixed(1) + '" y1="' + Y(c.z).toFixed(1) + '" x2="' + X(s1).toFixed(1) + '" y2="' + Y(c.z + c.g2 / 100 * (s1 - c.pvi)).toFixed(1) + '" stroke="#ff8a3d" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    out += '<polyline fill="none" stroke="#ffc94a" stroke-width="3" points="' + pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ') + '"/>';
+    const dot = (s, zz, fill) => '<circle cx="' + X(s).toFixed(1) + '" cy="' + Y(zz).toFixed(1) + '" r="4.5" fill="' + fill + '"/>';
+    const lbl = (s, zz, t, dy, st) => '<text x="' + X(s).toFixed(1) + '" y="' + (Y(zz) + dy).toFixed(1) + '" text-anchor="middle" ' + (st || '') + '>' + t + '</text>';
+    const crest = c.A < 0;
+    out += dot(c.bvc, c.zBvc, '#ff8a3d') + dot(c.evc, c.zEvc, '#ff8a3d') + dot(c.pvi, c.z, '#f4e3c1');
+    out += lbl(c.bvc, c.zBvc, 'BVC', crest ? 18 : -10) + lbl(c.evc, c.zEvc, 'EVC', crest ? 18 : -10);
+    out += lbl(c.pvi, c.z, 'PVI', crest ? -10 : 18, 'style="fill:#a9bfb9"');
+    if (c.turn && c.turn.station > c.bvc + 1e-6 && c.turn.station < c.evc - 1e-6) {
+      out += '<circle cx="' + X(c.turn.station).toFixed(1) + '" cy="' + Y(c.turn.elevation).toFixed(1) + '" r="3.5" fill="#2f8f6b"/>';
+      out += lbl(c.turn.station, c.turn.elevation, c.turn.kind === 'high' ? 'High' : 'Low', crest ? 18 : -10, 'style="fill:#2f8f6b"');
+    }
+    out += '<text x="' + pad + '" y="' + (H - 6) + '" style="fill:#a9bfb9">' + sgn(c.g1, 2) + '%</text>';
+    out += '<text x="' + (W - pad) + '" y="' + (H - 6) + '" text-anchor="end" style="fill:#a9bfb9">' + sgn(c.g2, 2) + '%</text>';
+    out += '<text x="' + (W / 2) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:#a9bfb9">L = ' + fx(c.L, 2) + '</text>';
+    svg.innerHTML = out;
+  }
+
+  function calc() {
+    const dp = Number($('dp').value), sdp = Number($('sdp').value);
+    const errs = [], warns = [];
+    const pvi = parseStation($('pvi').value), z = toNum($('zpvi').value);
+    const g1 = parseGrade($('g1').value), g2 = parseGrade($('g2').value);
+    const Lraw = $('len').value.trim(), Kraw = $('kval').value.trim();
+    let L = Lraw === '' ? undefined : toNum(Lraw);
+    const K = Kraw === '' ? undefined : toNum(Kraw);
+    const bad = (id, isBad) => $(id).classList.toggle('bad', !!isBad);
+    bad('pvi', Number.isNaN(pvi)); bad('zpvi', $('zpvi').value.trim() !== '' && !isFinite(z));
+    bad('g1', Number.isNaN(g1)); bad('g2', Number.isNaN(g2));
+    bad('len', Number.isNaN(L) || L <= 0); bad('kval', Number.isNaN(K) || K <= 0);
+    if (Number.isNaN(pvi)) errs.push('Couldn\'t read the PVI station. Use 25+00 or 2500.');
+    if ($('zpvi').value.trim() !== '' && !isFinite(z)) errs.push('The PVI elevation has to be a number.');
+    if (Number.isNaN(g1) || Number.isNaN(g2)) errs.push('Grades are percents, like +2.5 or -1.5.');
+    if (Number.isNaN(L) || L <= 0) errs.push('The curve length has to be a number greater than zero.');
+    if (Number.isNaN(K) || K <= 0) errs.push('K has to be a number greater than zero.');
+    const ready = !errs.length && pvi !== undefined && isFinite(z) && g1 !== undefined && g2 !== undefined && (L !== undefined || K !== undefined);
+    let c = null;
+    if (ready) {
+      if (g1 === g2) errs.push('The grades are the same, so there\'s no vertical curve.');
+      else {
+        if (L === undefined) L = K * Math.abs(g2 - g1);
+        else if (K !== undefined) warns.push('Both L and K are filled in. Using L; clear one of them.');
+        if (Math.abs(g1) > 30 || Math.abs(g2) > 30) warns.push('Grades are in percent. A grade over 30% is unusual: did you mean ' + (g1 / 100) + '% and ' + (g2 / 100) + '%?');
+        c = vcurve(pvi, z, g1, g2, L);
+      }
+    }
+    showMsg('err', errs[0]);
+    if (!c) { $('out').innerHTML = ''; $('sta').innerHTML = ''; diagram(null); lastText = ''; lastCsv = ''; showMsg('warn', warns[0]); return; }
+
+    const rows = [];
+    const add = (sym, name, val) => rows.push([sym, name, val]);
+    add('', 'Curve type', c.kind);
+    add('A', 'Algebraic difference', sgn(c.A, 3) + '%');
+    add('L', 'Curve length', fx(c.L, 2));
+    add('K', 'Length per 1% of A', fx(c.K, 2));
+    add('r', 'Grade change per 100', sgn(c.r, 4) + '%');
+    add('e', 'Middle offset at PVI', sgn(c.e, dp + 1));
+    rows.push(null);
+    add('', 'BVC station', fmtStation(c.bvc, sdp));
+    add('', 'BVC elevation', fx(c.zBvc, dp));
+    add('', 'PVI station', fmtStation(c.pvi, sdp));
+    add('', 'PVI elevation (tangents)', fx(c.z, dp));
+    add('', 'Curve elevation at PVI', fx(c.elevAt(c.pvi), dp));
+    add('', 'EVC station', fmtStation(c.evc, sdp));
+    add('', 'EVC elevation', fx(c.zEvc, dp));
+    rows.push(null);
+    if (c.turn && c.turn.station > c.bvc + 1e-6 && c.turn.station < c.evc - 1e-6) {
+      const w = c.turn.kind === 'high' ? 'High' : 'Low';
+      add('', w + ' point station', fmtStation(c.turn.station, sdp));
+      add('', w + ' point elevation', fx(c.turn.elevation, dp));
+    } else {
+      const hi = c.zBvc >= c.zEvc;
+      add('', (c.A < 0 ? 'High' : 'Low') + ' point', 'None between BVC and EVC');
+      add('', 'Highest point on the curve', hi ? 'BVC' : 'EVC');
+      add('', 'Lowest point on the curve', hi ? 'EVC' : 'BVC');
+    }
+    const qs = parseStation($('qsta').value);
+    bad('qsta', Number.isNaN(qs));
+    if (Number.isNaN(qs)) warns.push('Couldn\'t read the lookup station. Use 24+35.50 or 2435.50.');
+    else if (qs !== undefined) {
+      rows.push(null);
+      const where = qs < c.bvc ? ' (on grade in)' : qs > c.evc ? ' (on grade out)' : '';
+      add('', 'Elevation at ' + fmtStation(qs, sdp) + where, fx(c.elevAt(qs), dp));
+      add('', 'Grade at ' + fmtStation(qs, sdp), sgn(c.gradeAt(qs), 3) + '%');
+      if (!where) add('', 'Offset from tangent', sgn(c.elevAt(qs) - c.tangentAt(qs), dp + 1));
+    }
+    if (c.L < 1) warns.push('That curve is under one unit long. Check the length.');
+    showMsg('warn', warns[0]);
+    $('out').innerHTML = rows.map(r => r === null ? '<tr class="sep"><td></td><td></td></tr>'
+      : '<tr><td>' + (r[0] ? '<b>' + r[0] + '</b>' : '') + esc(r[1]) + '</td><td><span>' + esc(r[2]) + '</span></td></tr>').join('');
+
+    const sr = stationRows(c, Number($('interval').value), $('extra').value === 'pvi');
+    $('sta').innerHTML = '<tr><th>Station</th><th></th><th>Tangent elev</th><th>Offset</th><th>Curve elev</th><th>Grade</th></tr>' +
+      sr.map(r => '<tr><td>' + fmtStation(r.station, sdp) + '</td><td class="lbl">' + esc(r.label) + '</td><td>' + fx(r.tangent, dp) + '</td><td>' +
+        sgn(r.offset, dp + 1) + '</td><td>' + fx(r.elevation, dp) + '</td><td>' + sgn(r.grade, 3) + '%</td></tr>').join('');
+    const plain = v => v.replace('−', '-');
+    lastCsv = ['Station,Point,Tangent elevation,Offset,Curve elevation,Grade %']
+      .concat(sr.map(r => [fmtStation(r.station, sdp), r.label, fx(r.tangent, dp), plain(sgn(r.offset, dp + 1)), fx(r.elevation, dp), plain(sgn(r.grade, 3))].join(','))).join('\r\n') + '\r\n';
+    lastText = rows.filter(r => r).map(r => r[1] + ': ' + r[2]).join('\n') + '\n\nStation\tPoint\tTangent\tOffset\tCurve\tGrade\n' +
+      sr.map(r => [fmtStation(r.station, sdp), r.label, fx(r.tangent, dp), sgn(r.offset, dp + 1), fx(r.elevation, dp), sgn(r.grade, 3) + '%'].join('\t')).join('\n');
+    diagram(c, dp);
+  }
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', calc));
+  function flash() { $('copied').style.opacity = 1; setTimeout(() => $('copied').style.opacity = 0, 1500); }
+  async function copy(t) { try { await navigator.clipboard.writeText(t); flash(); } catch (e) {} }
+  $('out').addEventListener('click', e => {
+    const td = e.target.closest('td:last-child'); if (!td) return;
+    const span = td.querySelector('span'); const v = span ? span.textContent : '';
+    if (v && v !== '—') copy(v);
+  });
+  $('copy').onclick = () => { if (lastText) copy(lastText); };
+  $('csv').onclick = () => {
+    if (!lastCsv) return;
+    const url = URL.createObjectURL(new Blob([lastCsv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'vertical-curve.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $('clear').onclick = () => { document.querySelectorAll('.panel input').forEach(i => i.value = ''); calc(); $('pvi').focus(); };
+  $('example').onclick = () => {
+    document.querySelectorAll('.panel input').forEach(i => i.value = '');
+    $('pvi').value = '25+00'; $('zpvi').value = '452.30'; $('len').value = '400';
+    $('g1').value = '+2.5'; $('g2').value = '-1.5'; $('qsta').value = '24+35.50';
+    calc();
+  };
+  $('yr').textContent = new Date().getFullYear();
+  $('example').onclick();
+}
+</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

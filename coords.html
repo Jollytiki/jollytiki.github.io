@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U07TV7RNwMsGcn58t7VL7PoWQREYlbymhG+IcVCrFQM=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CMW1PnBrVW4Ah5Q8q0AWcTmG5dN6z2fVaIZ8IM2wmJs=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State Plane &amp; UTM Converter — Grid to Latitude/Longitude | Jolly Tiki</title>
-<meta name="description" content="Free coordinate converter for surveyors: NAD83 State Plane (all zones) and UTM to latitude and longitude and back, in US survey feet, international feet or meters, with the grid scale factor and convergence angle.">
+<meta name="description" content="Free coordinate converter for surveyors: NAD83 State Plane (all zones) and UTM to latitude and longitude and back, in US survey feet, international feet or meters, with the grid scale factor, convergence angle and grid-to-ground combined factor.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,6 +75,8 @@
   .fields.sys { grid-template-columns: 1.6fr 1fr; }
   .fields.utm { grid-template-columns: 1fr 1fr auto; align-items: end; display: none; }
   .fields.io { grid-template-columns: 1fr 1fr; }
+  .fields.g2g { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 760px) { .fields.g2g { grid-template-columns: 1fr 1fr; } }
   .io-geo { display: none; }
   .bulk { margin-top: 1.25rem; }
   .bulk code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
@@ -153,6 +155,18 @@
     <div class="big"><div class="k">Geographic (NAD83)</div><table id="outGeo"></table></div>
   </div>
 
+  <div class="panel bulk" id="g2g">
+    <h2>Grid to ground: combined factor at this point</h2>
+    <p class="info" style="margin:0 0 .9rem">Uses the scale factor of the point above. Heights and the distance are in <span class="g2gUnit">US survey ft</span>.</p>
+    <div class="fields g2g">
+      <div><label for="elev">Elevation (orthometric)</label><input id="elev" inputmode="decimal" autocomplete="off" placeholder="5280"></div>
+      <div><label for="geoid">Geoid height (optional)</label><input id="geoid" inputmode="decimal" autocomplete="off" placeholder="-55"></div>
+      <div><label for="gdist">Distance (optional)</label><input id="gdist" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="gdir">Distance is</label><select id="gdir"><option value="ground" selected>Ground → grid</option><option value="grid">Grid → ground</option></select></div>
+    </div>
+    <div class="big"><table id="outG2g"></table></div>
+  </div>
+
   <div class="panel bulk" id="bulk">
     <h2>Bulk convert a file</h2>
     <p class="info" style="margin:0 0 .9rem">Converts a whole point file using the system, zone, units and direction picked above. Open or drop a <code>.txt</code> or <code>.csv</code>, or paste the points. Commas, tabs, semicolons or spaces all work, and a header line is skipped.</p>
@@ -178,7 +192,8 @@
     <p><b>State Plane</b> zones use Lambert Conformal Conic or Transverse Mercator, with the parameters for all 122 NAD83 zones taken from the EPSG database. Every zone is tested to within a millimeter of PROJ. Alaska zone 1 uses an Oblique Mercator projection, which isn't supported, so it's listed but can't be picked.</p>
     <p><b>Units matter.</b> Most states defined their zones in US survey feet (1200/3937 m). A few, including Arizona, Michigan, Montana, Oregon and South Carolina, used the international foot (0.3048 m). The two differ by 2 parts per million, which is several feet at state plane values in the millions. The US survey foot was officially retired at the end of 2022, but most existing state plane coordinates still use it.</p>
     <p><b>Datum.</b> Everything here is on the GRS80 ellipsoid, which NAD83 uses. This converts between grid and geographic coordinates on the same datum. It doesn't shift between datums (NAD83 to WGS84, or NAD27), which can move a point a meter or more.</p>
-    <p>The <b>grid scale factor</b> is grid distance divided by ellipsoid distance at the point. The <b>convergence angle</b> is the angle between grid north and true north. Geodetic azimuth = grid azimuth + convergence. For a worked example that turns these into a grid-to-ground combined factor, see <a href="notes/grid-to-ground.html">Grid to ground, step by step</a>. To see grid, true and magnetic north side by side, try <a href="compass.html">Three Norths</a>.</p>
+    <p>The <b>grid scale factor</b> is grid distance divided by ellipsoid distance at the point. The <b>convergence angle</b> is the angle between grid north and true north. Geodetic azimuth = grid azimuth + convergence. To see grid, true and magnetic north side by side, try <a href="compass.html">Three Norths</a>.</p>
+    <p><b>Grid to ground.</b> The projection works on the ellipsoid, so it doesn't know your elevation. Enter the point's elevation and the panel adds the <b>elevation factor</b>, <code>EF = R / (R + h)</code>, where <code>h</code> = elevation + geoid height and <code>R</code> is the earth's mean radius, 20,906,000 US survey feet. The <b>combined factor</b> is <code>CF = k × EF</code>: grid distance = ground distance × CF. The geoid height is negative across the lower 48, from about −8 m to −50 m (−25 to −165 ft); get yours from NGS's geoid tools. Leaving it out throws the factor off by about 1 ppm for every 6 m (21 ft) of geoid height. For the worked example, and for coordinates, bearings and areas, see <a href="notes/grid-to-ground.html">Grid to ground, step by step</a>.</p>
     <p>Latitude and longitude can be decimal degrees or DMS, with a sign or a letter: <code>-76.612</code>, <code>76 36 43.2 W</code>, <code>76°36'43.2"W</code>.</p>
     <p><b>Bulk files</b> are read one point per line, in the column order you pick (P = point, N = northing, E = easting, Z = elevation, D = description). Elevation and description are optional, and the description can contain spaces or quoted commas. DMS latitudes and longitudes need a comma- or tab-separated file, because spaces would split them. The download is a CSV with grid, decimal and DMS coordinates, scale factor and convergence for every point, and a Note column flags any point that falls outside the zone. The file never leaves your computer. For a worked example and fixes for skipped lines, see <a href="notes/point-files.html">Working with point files</a>.</p>
   </div>
@@ -471,6 +486,14 @@ function scaleAndConvergence(z, lat, lon) {
   const gamma = -Math.atan2(pN.e - pS.e, pN.n - pS.n) / RAD;
   return { k: (kMer + kPar) / 2, gamma };
 }
+// Grid-to-ground. k: grid scale factor. elev, geoid: orthometric height and geoid height, in grid units.
+// unit: meters per grid unit. Uses the earth's mean radius, 20,906,000 US survey ft, as the grid-to-ground note does.
+const EARTH_R_M = 20906000 * 1200 / 3937;
+function combinedFactor(k, elev, geoid, unit) {
+  const h = elev + (geoid || 0), R = EARTH_R_M / unit;
+  const ef = R / (R + h), cf = k * ef;
+  return { h, ef, cf, ppm: (cf - 1) * 1e6 };
+}
 // "39 17 26.5 N", "-76.612", "76°36'43.2\"W" -> signed degrees, or {error}
 function parseLatLon(text, isLat) {
   let t = String(text).trim().toUpperCase();
@@ -590,7 +613,7 @@ function bulkCsv(res, unitName) {
     .map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 // ===== BULK END =====
-if (typeof module !== 'undefined') module.exports = { bulkConvert, bulkCsv, splitCsv, gridToGeo, geoToGrid, utmZone, UNIT };
+if (typeof module !== 'undefined') module.exports = { bulkConvert, bulkCsv, splitCsv, gridToGeo, geoToGrid, utmZone, UNIT, combinedFactor, scaleAndConvergence };
 
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
@@ -648,6 +671,7 @@ if (typeof document !== 'undefined') {
     lastText = '';
     if (lat === undefined || !isFinite(lat) || !isFinite(lon) || !isFinite(N) || !isFinite(E)) {
       $('outGrid').innerHTML = ''; $('outGeo').innerHTML = ''; showMsg('warn', warns[0]);
+      groundRows(null, Z);
       if (!errs.length && lat !== undefined) showMsg('err', 'That point is too far outside the zone to convert.');
       return;
     }
@@ -675,12 +699,44 @@ if (typeof document !== 'undefined') {
     $('outGrid').innerHTML = tableRows(gridRows);
     $('outGeo').innerHTML = tableRows(geoRows);
     lastText = rowsText(gridRows) + '\n' + rowsText(geoRows);
+    const gRows = groundRows(sc.k, Z);
+    if (gRows.length > 1) lastText += '\n\n' + rowsText(gRows);
+  }
+
+  // Grid-to-ground panel. k: the point's grid scale factor, or null when there's no point.
+  function groundRows(k, Z) {
+    document.querySelectorAll('.g2gUnit').forEach(s => s.textContent = Z.unitName);
+    const ids = ['elev', 'geoid', 'gdist'], v = {};
+    ids.forEach(id => { v[id] = readNum($(id).value); $(id).classList.toggle('bad', Number.isNaN(v[id])); });
+    let rows;
+    if (k === null) rows = [['Combined factor', 'Enter a point above first']];
+    else if (ids.some(id => Number.isNaN(v[id]))) rows = [['Combined factor', 'Heights and distance have to be numbers']];
+    else if (v.elev === undefined) rows = [['Grid scale factor', k.toFixed(8)], ['Combined factor', 'Enter an elevation']];
+    else {
+      const f = combinedFactor(k, v.elev, v.geoid, Z.unit);
+      rows = [
+        ['Ellipsoid height (elev + geoid)', fmtLen(f.h, 3)],
+        ['Grid scale factor', k.toFixed(8)],
+        ['Elevation factor', f.ef.toFixed(8)],
+        ['Combined factor', f.cf.toFixed(8)],
+        ['Grid vs ground', (f.ppm < 0 ? '−' : '+') + Math.abs(f.ppm).toFixed(1) + ' ppm' + (Math.abs(f.ppm) > 0.05 ? ' (1 in ' + Math.round(1e6 / Math.abs(f.ppm)).toLocaleString('en-US') + ')' : '')],
+        ['Ground → grid', 'multiply by ' + f.cf.toFixed(8)],
+        ['Grid → ground', 'divide by ' + f.cf.toFixed(8)]
+      ];
+      if (v.gdist !== undefined) {
+        const toGrid = $('gdir').value === 'ground', d = v.gdist, out = toGrid ? d * f.cf : d / f.cf;
+        rows.push(null, [toGrid ? 'Ground distance' : 'Grid distance', fmtLen(d, 3), true], [toGrid ? 'Grid distance' : 'Ground distance', fmtLen(out, 3)],
+          ['Difference', (out - d < 0 ? '−' : '+') + fmtLen(Math.abs(out - d), 3)]);
+      }
+    }
+    $('outG2g').innerHTML = tableRows(rows);
+    return rows;
   }
 
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { system = b.dataset.s; setTab('s', system); calc(); });
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { dir = b.dataset.d; setTab('d', dir); calc(); });
   ['zone', 'unit', 'uzone'].forEach(id => $(id).addEventListener('input', () => { store.set(id, $(id).value); calc(); }));
-  document.querySelectorAll('.panel input, #hemi').forEach(el => el.addEventListener('input', calc));
+  document.querySelectorAll('.panel:not(.bulk) input, #g2g input, #hemi, #gdir').forEach(el => el.addEventListener('input', calc));
   $('autoZone').onclick = () => {
     const b = parseLatLon($('lon').value, false), a = parseLatLon($('lat').value, true);
     let lon = b.deg, lat = a.deg;

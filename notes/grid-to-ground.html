@@ -104,7 +104,7 @@
   <div class="callout"><span class="k">Which way k changes</span><p>In a <strong>Lambert</strong> zone (wide east to west), k depends only on latitude, so it changes as you go north or south. In a <strong>Transverse Mercator</strong> zone (tall north to south), k depends on distance from the central meridian, so it changes as you go east or west. The converter shows which projection your zone uses, and you can always move the point and watch k change.</p></div>
 
   <h2>Step 2: Elevation factor</h2>
-  <p>The converter works on the ellipsoid, so it doesn't know your elevation. This part you do by hand. First get the <strong>ellipsoid height</strong>:</p>
+  <p>The projection works on the ellipsoid, so it doesn't know your elevation. The converter's <strong>Grid to ground</strong> panel does steps 2 and 3 for you once you enter the elevation and geoid height, but here's the arithmetic. First get the <strong>ellipsoid height</strong>:</p>
   <div class="formula">h = elevation + geoid height
   = 5,280 + (−55) = 5,225 ft</div>
   <p>Then the elevation factor, using the earth's mean radius of about 20,906,000 ft:</p>
