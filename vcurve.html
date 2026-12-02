@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AKcN4jaOAtjXe1CEPmtom4I7E7bjADkFX/dE2xI6JfA=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vY8lq9vMDHakjjfu0Zk/gR30LTp3PD2mpMeeZv3GOBU=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vertical Curve Calculator — BVC, EVC, High &amp; Low Point, Station Elevations | Jolly Tiki</title>
 <meta name="description" content="Free vertical curve calculator for surveyors: enter the PVI, the grades in and out and the curve length, and get the BVC and EVC, K value, high or low point, and curve elevations at every station.">
@@ -227,8 +227,14 @@ function vcurve(pvi, z, g1p, g2p, L) {
 function stationRows(c, interval, extras) {
   const list = [{ s: c.bvc, lbl: 'BVC' }, { s: c.evc, lbl: 'EVC' }];
   if (extras) {
-    list.push({ s: c.pvi, lbl: 'PVI' });
-    if (c.turn && c.turn.station > c.bvc + 1e-6 && c.turn.station < c.evc - 1e-6) list.push({ s: c.turn.station, lbl: c.turn.kind === 'high' ? 'High pt' : 'Low pt' });
+    const onCurve = c.turn && c.turn.station > c.bvc + 1e-6 && c.turn.station < c.evc - 1e-6;
+    const tl = onCurve ? (c.turn.kind === 'high' ? 'High pt' : 'Low pt') : '';
+    // Equal and opposite grades put the high or low point right on the PVI: one row, both labels
+    if (onCurve && Math.abs(c.turn.station - c.pvi) < 1e-6) list.push({ s: c.pvi, lbl: 'PVI, ' + tl });
+    else {
+      list.push({ s: c.pvi, lbl: 'PVI' });
+      if (onCurve) list.push({ s: c.turn.station, lbl: tl });
+    }
   }
   const first = Math.floor(c.bvc / interval + 1e-9) * interval + interval;
   for (let s = first; s < c.evc - 1e-6; s += interval) {
@@ -359,7 +365,7 @@ if (typeof document !== 'undefined') {
         sgn(r.offset, dp + 1) + '</td><td>' + fx(r.elevation, dp) + '</td><td>' + sgn(r.grade, 3) + '%</td></tr>').join('');
     const plain = v => v.replace('−', '-');
     lastCsv = ['Station,Point,Tangent elevation,Offset,Curve elevation,Grade %']
-      .concat(sr.map(r => [fmtStation(r.station, sdp), r.label, fx(r.tangent, dp), plain(sgn(r.offset, dp + 1)), fx(r.elevation, dp), plain(sgn(r.grade, 3))].join(','))).join('\r\n') + '\r\n';
+      .concat(sr.map(r => [plain(fmtStation(r.station, sdp)), '"' + r.label + '"', fx(r.tangent, dp), plain(sgn(r.offset, dp + 1)), fx(r.elevation, dp), plain(sgn(r.grade, 3))].join(','))).join('\r\n') + '\r\n';
     lastText = rows.filter(r => r).map(r => r[1] + ': ' + r[2]).join('\n') + '\n\nStation\tPoint\tTangent\tOffset\tCurve\tGrade\n' +
       sr.map(r => [fmtStation(r.station, sdp), r.label, fx(r.tangent, dp), sgn(r.offset, dp + 1), fx(r.elevation, dp), sgn(r.grade, 3) + '%'].join('\t')).join('\n');
     diagram(c, dp);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CMW1PnBrVW4Ah5Q8q0AWcTmG5dN6z2fVaIZ8IM2wmJs=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CBKuFScnLnpnqirTPgFZecNUkY91ZxwiS3eeeYeyGSM=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State Plane &amp; UTM Converter — Grid to Latitude/Longitude | Jolly Tiki</title>
 <meta name="description" content="Free coordinate converter for surveyors: NAD83 State Plane (all zones) and UTM to latitude and longitude and back, in US survey feet, international feet or meters, with the grid scale factor, convergence angle and grid-to-ground combined factor.">
@@ -205,7 +205,7 @@
 // ===== MATH START =====
 function toNum(s) {
   if (typeof s === 'number') return s;
-  const t = String(s).replace(/,/g, '').trim();
+  const t = String(s).replace(/,/g, '').replace(/^−/, '-').trim();
   if (t === '' || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return NaN;
   return parseFloat(t);
 }
