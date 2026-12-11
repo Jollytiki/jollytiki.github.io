@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M6zLAIivTVMpEoUudkxZ1DNtwihwWHGf6MuDkBRrXFE=' https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://jollytiki.goatcounter.com; connect-src https://jollytiki.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixing Wrong Bearing Labels in Civil 3D | Jolly Tiki</title>
+<meta name="description" content="Civil 3D bearing labels wrong or 90° off on a polyline? How to find the cause, from a North base angle to a flipped polyline, and fix it.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0d2a2e; --deep: #071a1d; --panel: #12363b; --line: #1f4b51;
+    --sand: #f4e3c1; --muted: #a9bfb9; --torch: #ff8a3d; --flame: #ffc94a;
+    --hibiscus: #e8475c; --leaf: #2f8f6b; --wood-dark: #44260f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #071a1d; }
+  body { font-family: "Karla", system-ui, sans-serif; color: var(--sand); line-height: 1.65;
+    background: radial-gradient(ellipse at 50% -10%, #1d4f55, transparent 55%), linear-gradient(180deg, var(--night), var(--deep) 70%);
+    background-attachment: fixed; min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(244,227,193,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,227,193,.035) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
+  .brand { color: var(--flame); font-family: "Bungee", Impact, sans-serif; font-size: 1.2rem; text-decoration: none; }
+  header a.back { color: var(--muted); text-decoration: none; font-weight: 600; }
+  header a.back:hover { color: var(--flame); }
+
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .14em; color: var(--torch); text-transform: uppercase; margin-top: 1.5rem; }
+  h1 { font-family: "Bungee", Impact, sans-serif; color: var(--flame); font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1;
+       text-shadow: 0 3px 0 var(--wood-dark); margin: .4rem 0 .8rem; }
+  .lede { font-size: 1.15rem; color: var(--sand); opacity: .92; margin-bottom: 1.5rem; }
+  article h2 { font-family: "Bungee", Impact, sans-serif; color: var(--sand); font-size: 1.2rem; letter-spacing: .02em; margin: 2.2rem 0 .6rem; }
+  article h3 { color: var(--flame); font-size: 1.05rem; margin: 1.4rem 0 .3rem; }
+  article p { margin-bottom: .9rem; color: var(--sand); opacity: .9; }
+  article ul, article ol { margin: 0 0 1rem 1.3rem; color: var(--sand); opacity: .9; }
+  article li { margin-bottom: .35rem; }
+  article strong { color: var(--flame); font-weight: 700; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .88em; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
+  .formula { font-family: "JetBrains Mono", monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 10px;
+             padding: .9rem 1.1rem; margin: 0 0 1rem; color: var(--flame); overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--torch); border-radius: 0 10px 10px 0;
+             padding: .9rem 1.1rem; margin: 1.2rem 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .k { font-family: "JetBrains Mono", monospace; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--torch); display: block; margin-bottom: .3rem; }
+  .tablewrap { overflow-x: auto; margin: 0 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: "JetBrains Mono", monospace; white-space: nowrap; }
+  .more { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .more h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1rem; color: var(--sand); margin-bottom: .6rem; }
+  .more a { display: block; color: var(--muted); text-decoration: none; padding: .3rem 0; font-weight: 600; }
+  .more a:hover { color: var(--flame); }
+  .more h3 { font-family: "JetBrains Mono", monospace; font-size: .72rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--torch); margin: .9rem 0 .2rem; }
+  footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/">Jolly Tiki</a>
+    <a class="back" href="/#notes">← Field Notes</a>
+  </header>
+<article>
+  <div class="eyebrow">Field Notes · Civil 3D</div>
+  <h1>Fixing wrong bearing labels in Civil 3D</h1>
+  <p class="lede">The line runs southwest, but the label says southeast. How to find out why, and get labels you can trust.</p>
+
+  <div class="callout"><span class="k">Where this came from</span><p>This problem is from a post on Reddit. The poster couldn't share the drawing, so the causes below are our best diagnosis from the description, not a confirmed answer.</p></div>
+
+  <h2>The problem</h2>
+  <p>An easement polyline came over from another office. On every other segment, the bearing label and its table tag read about 90° counter-clockwise of the true bearing. <code>CGLIST</code> was right, and so were the line properties after exploding it. A line redrawn over the same segment labeled correctly, too.</p>
+  <p>The poster had already checked the drawing's north and direction settings, and the same label style worked on other lines. It also isn't a reversed line, because that would turn southwest into northeast. Start with the settings anyway, since they take a minute to check. If they're fine, suspect <strong>bad geometry inside the polyline</strong>.</p>
+
+  <h2>Check first: is North set as zero?</h2>
+  <p>AutoCAD normally measures angles from East. Drawings from surveyors or old Land Desktop setups often have North set as zero, which is a 90° difference. The poster described the drawing as "North Oriented," so this is worth ruling out.</p>
+  <ol>
+    <li>Type <code>UNITS</code> and click <strong>Direction</strong>. The base angle should be <strong>East</strong>.</li>
+    <li>Type <code>ANGBASE</code>. It should be <code>0</code>. Then type <code>ANGDIR</code>. It should also be <code>0</code> (counterclockwise). Write down the old values before you change anything.</li>
+    <li>Open <strong>Drawing Settings → Transformation</strong>. If "Apply transformation settings" is on, look for a rotation near 90°. Find out why it's there before removing it, because it may tie the job to grid.</li>
+    <li>Type <code>REGEN</code> and check the labels against <code>CGLIST</code>.</li>
+  </ol>
+  <div class="callout"><span class="k">All of them or some of them?</span><p>These settings cover the whole drawing, so they best fit a drawing where <em>every</em> label is off. If only some segments are wrong, as in the Reddit post, the next fix is more likely.</p></div>
+
+  <h2>If the settings are fine: redraw the polyline</h2>
+  <p>If a redrawn line labels correctly, don't fight the old one. Work in a copy of the drawing.</p>
+  <ol>
+    <li>Type <code>UCS</code>, then <code>W</code>, to go to the World coordinate system. Then type <code>PLAN</code>, then <code>W</code>.</li>
+    <li>Set <code>OSNAPZ</code> to <code>1</code> and <code>ELEVATION</code> to <code>0</code>, so the new line stays flat.</li>
+    <li>Start <code>PLINE</code> on the correct layer and trace the old line, snapping to each endpoint. Click each corner once, and match any curves exactly.</li>
+    <li>Label one segment that was wrong before. Check it against <code>CGLIST</code>.</li>
+    <li>If it's right, delete the old labels and polyline, relabel the new one, and rebuild the table tags.</li>
+    <li>Run a map check and compare every bearing, distance and the area with the record.</li>
+  </ol>
+  <div class="callout"><span class="k">Don't type over it</span><p>Overriding the label text hides the problem. The next person to label or edit that polyline gets the wrong bearing again.</p></div>
+
+  <h2>Finding the cause</h2>
+  <p>Compare the bad label with the true bearing. Say the true bearing is <code>S 30° W</code>:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Label reads</th><th>What it means</th><th>Likely cause</th></tr>
+    <tr><td class="num">S 30° E</td><td>Same angle, east and west swapped</td><td>The polyline is upside down (flipped normal)</td></tr>
+    <tr><td class="num">S 60° E</td><td>Turned 90°, or the bearing of the next side at a square corner</td><td>Doubled vertices or zero-length segments</td></tr>
+    <tr><td class="num">Off by a little</td><td>Minutes or seconds</td><td>A tilted line, or a geodetic direction in the label style</td></tr>
+  </table></div>
+
+  <h3>Check for a flipped polyline</h3>
+  <p>Mirroring in 3D, or drawing in an odd UCS, can leave a polyline facing down. It looks normal in plan view, but its internal east and west are reversed. Paste this at the command line and pick the polyline:</p>
+  <div class="formula">(cdr (assoc 210 (entget (car (entsel)))))</div>
+  <p><code>(0.0 0.0 1.0)</code> is normal. <code>(0.0 0.0 -1.0)</code> is upside down, and other values mean it's tilted. <code>FLATTEN</code> sometimes fixes it. Run the check again afterward, and redraw the polyline if it still isn't normal. Exploding and rejoining isn't a sure fix, because the pieces can keep the bad normal.</p>
+
+  <h3>Check for doubled vertices</h3>
+  <p>A wrong label on <em>every other</em> segment is a good reason to suspect these. Use <code>LIST</code> on the polyline and look for the same coordinate twice in a row, or count the vertices against the corners you can see. <code>OVERKILL</code> can remove them, but it can also remove real angle points along a straight line, so redrawing is safer on a boundary.</p>
+
+  <h3>If the new line labels wrong, too</h3>
+  <p>Then the polyline wasn't the problem. Check that the label style uses <strong>General Segment Direction</strong>, and go back over the settings at the top of this page. If both are fine, run <code>AUDIT</code> and test the line in a new drawing made from a clean template.</p>
+</article>
+  <div class="more">
+    <h2>More field notes</h2>
+    <h3>Boundary &amp; deeds</h3>
+    <a href="reading-deeds.html">Reading and checking a deed description →</a> <a href="deed-plotter.html">Finding deed typos with the Deed Plotter →</a> <a href="boundary-evidence.html">Order of evidence for boundaries →</a> <a href="plss.html">Townships, ranges and sections →</a> <a href="lost-corner-intersection.html">Reestablishing a corner by intersection →</a> <a href="basis-of-bearings.html">Rotating to a record basis of bearings →</a> <a href="old-surveys.html">How they surveyed it back then →</a>
+    <h3>Field &amp; construction</h3>
+    <a href="traverse-adjustment.html">Traverse adjustment, step by step →</a> <a href="leveling.html">Running a level loop, step by step →</a> <a href="curve-layout.html">Laying out a curve, step by step →</a> <a href="spiral-curves.html">Spiral curves, step by step →</a> <a href="rtk-habits.html">RTK GNSS field habits →</a>
+    <h3>Coordinates &amp; computations</h3>
+    <a href="coordinate-systems.html">Coordinate systems without the headache →</a> <a href="grid-to-ground.html">Grid to ground, step by step →</a> <a href="three-norths.html">True, grid and magnetic north →</a> <a href="area-by-coordinates.html">Area by coordinates, step by step →</a> <a href="point-files.html">Working with point files →</a>
+    <h3>Civil 3D</h3>
+    <a href="civil3d-survey-figures.html">Civil 3D survey figure tips →</a> <a href="civil3d-merge-surfaces.html">Merging surfaces in Civil 3D, step by step →</a>
+  </div>
+  <footer>© <span id="yr"></span> jollytiki.com · General information, not legal or professional advice. Check your state's rules and your own work.</footer>
+</div>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script data-goatcounter="https://jollytiki.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
