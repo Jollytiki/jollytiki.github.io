@@ -37,6 +37,7 @@
   header.top { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 0; }
   .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--flame);
     font-family: "Bungee", Impact, sans-serif; font-size: 1.25rem; }
+  .brand { white-space: nowrap; }
   .brand svg { width: 34px; height: 46px; }
   nav a { color: var(--muted); text-decoration: none; margin-left: 1.25rem; font-weight: 600; }
   nav a:hover { color: var(--flame); }
@@ -46,24 +47,28 @@
   h1 { font-family: "Bungee", Impact, sans-serif; font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.02;
        color: var(--flame); text-shadow: 0 3px 0 var(--wood-dark), 0 0 30px rgba(255,138,61,.4); margin: .5rem 0 1rem; }
   .hero p { font-size: 1.15rem; color: var(--sand); opacity: .92; max-width: 34rem; }
-  .cta { display: inline-flex; gap: .5rem; align-items: center; margin-top: 1.6rem; padding: .8rem 1.4rem; border-radius: 999px;
+  .cta { display: inline-flex; gap: .5rem; align-items: center; padding: .8rem 1.4rem; border-radius: 999px;
          background: linear-gradient(180deg, var(--flame), var(--torch)); color: var(--deep); font-weight: 700; text-decoration: none;
          box-shadow: 0 4px 0 #b35a1e; transition: transform .12s; }
   .cta:hover { transform: translateY(-2px); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; align-items: center; margin-top: 1.6rem; }
+  .hero a.quiet { color: var(--flame); font-weight: 600; text-underline-offset: .25em; text-decoration-color: rgba(255,201,74,.45); }
+  .hero a.quiet:hover { text-decoration-color: currentColor; }
+  .hero p.desktop { margin-top: 1.3rem; font-size: .95rem; color: var(--muted); }
 
   /* plat-style hero graphic */
-  .plat { width: 100%; max-width: 340px; justify-self: center; filter: drop-shadow(0 0 30px rgba(255,138,61,.15)); }
-  .plat text { font-family: "JetBrains Mono", monospace; fill: var(--muted); font-size: 9px; }
+  .plat { width: 100%; max-width: 380px; justify-self: center; filter: drop-shadow(0 0 30px rgba(255,138,61,.15)); }
+  .plat text { font-family: "JetBrains Mono", monospace; fill: var(--sand); font-size: 11.5px; }
 
   section { padding: 2.5rem 0; }
-  h2 { font-family: "Bungee", Impact, sans-serif; font-size: 1.5rem; color: var(--sand); margin-bottom: .35rem; letter-spacing: .02em; }
+  h2 { font-size: 1.75rem; font-weight: 700; line-height: 1.25; color: var(--sand); margin-bottom: .35rem; }
   .sub { color: var(--muted); margin-bottom: 1.5rem; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
   .card { position: relative; display: block; padding: 1.3rem 1.2rem 1.2rem; background: var(--panel); border: 1px solid var(--line);
           border-radius: 12px; text-decoration: none; color: var(--sand); transition: transform .15s, border-color .15s; }
   a.card:hover { transform: translateY(-3px); border-color: var(--torch); }
-  .card h3 { font-size: 1.1rem; margin-bottom: .3rem; }
+  .card h4 { font-size: 1.1rem; margin-bottom: .3rem; }
   .card p { color: var(--muted); font-size: .95rem; }
   .card .icon { font-family: "JetBrains Mono", monospace; color: var(--flame); font-size: .8rem; margin-bottom: .7rem; display: block; }
   .tag { position: absolute; top: .9rem; right: .9rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
@@ -96,15 +101,24 @@
   .notes li:has(a):hover { transform: translateX(3px); background: rgba(18,54,59,.95); border-left-color: var(--flame); }
   .notes li strong { color: var(--sand); display: block; }
   .notes li a:hover strong { color: var(--flame); }
-  .notegroup + .notegroup { margin-top: 1.6rem; }
-  .notegroup h3 { font-family: "JetBrains Mono", monospace; font-size: .8rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--torch); margin-bottom: .6rem; }
+  .notegroup + .notegroup, .toolgroup + .toolgroup { margin-top: 1.6rem; }
+  .toolgroup { scroll-margin-top: 1rem; }
+  .jump { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.6rem; }
+  .jump a { padding: .35rem .9rem; border: 1px solid var(--line); border-radius: 999px; color: var(--sand); font-size: .92rem; font-weight: 600; text-decoration: none; }
+  .jump a:hover { border-color: var(--torch); color: var(--flame); }
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
+  .twocol .notegroup + .notegroup { margin-top: 0; }
+  .notegroup h3, .toolgroup > h3 { font-family: "JetBrains Mono", monospace; font-size: .8rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--torch); margin-bottom: .6rem; }
 
   footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2rem; color: var(--muted); font-size: .85rem; text-align: center; }
 
   @media (max-width: 760px) {
     .hero { grid-template-columns: 1fr; padding-top: 2rem; }
-    .plat { max-width: 260px; }
-    nav a { margin-left: .8rem; }
+    .plat { max-width: 320px; }
+    .twocol { grid-template-columns: 1fr; }
+    header.top { flex-wrap: wrap; gap: .6rem 1rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
+    nav a { margin-left: 0; white-space: nowrap; }
   }
 </style>
 </head>
@@ -124,7 +138,7 @@
       </svg>
       Jolly Tiki
     </a>
-    <nav><a href="#tools">Tools</a><a href="#notes">Field Notes</a><a href="#community">Community</a><a href="#projects">Projects</a></nav>
+    <nav><a href="#tools">Tools</a><a href="#notes">Field Notes</a><a href="#projects">Projects</a><a href="#community">Community</a></nav>
   </header>
 
   <div class="hero">
@@ -132,19 +146,23 @@
       <div class="eyebrow">Land surveying · Calculators · Field notes</div>
       <h1>Survey tools that just work.</h1>
       <p>Free calculators for the everyday math of land surveying, plus notes from the field and the office. No sign-ups, no ads. It all runs right in your browser.</p>
-      <a class="cta" href="inverse.html">Try the Inverse calculator →</a>
+      <div class="hero-actions">
+        <a class="cta" href="#tools">Browse tools →</a>
+        <a class="quiet" href="deed-plotter.html">Find the typo in a deed</a>
+      </div>
+      <p class="desktop">Need it offline? <a class="quiet" href="#projects">MapCheck</a> is a free desktop app that also opens old .MAP files.</p>
     </div>
     <!-- Original plat-style illustration -->
-    <svg class="plat" viewBox="0 0 300 260" role="img" aria-label="Sketch of a surveyed parcel with bearings and a north arrow">
+    <svg class="plat" viewBox="0 0 320 270" role="img" aria-label="Sketch of a surveyed parcel with bearings and a north arrow">
       <polygon points="40,200 70,50 230,30 260,180" fill="rgba(255,201,74,.06)" stroke="#ffc94a" stroke-width="2"/>
       <g fill="#ff8a3d"><circle cx="40" cy="200" r="5"/><circle cx="70" cy="50" r="5"/><circle cx="230" cy="30" r="5"/><circle cx="260" cy="180" r="5"/></g>
       <g fill="none" stroke="#f4e3c1" stroke-width="1.5"><circle cx="40" cy="200" r="9"/><circle cx="260" cy="180" r="9"/></g>
-      <text x="22" y="122" transform="rotate(-79 40 125)">N 11°18'36" E</text>
-      <text x="108" y="34" transform="rotate(-7 150 40)">N 82°52'30" E</text>
-      <text x="236" y="98" transform="rotate(80 248 105)">S 11°18'36" E</text>
-      <text x="110" y="208" transform="rotate(-4 150 195)">S 84°48'20" W</text>
-      <text x="128" y="122" style="font-size:12px;fill:#ffc94a">0.83 AC±</text>
-      <g transform="translate(270 228)">
+      <text transform="translate(55 125) rotate(-78.7)" y="-9" text-anchor="middle">N 11°18'36" E</text>
+      <text transform="translate(150 40) rotate(-7.1)" y="-9" text-anchor="middle">N 82°52'30" E</text>
+      <text transform="translate(245 105) rotate(78.7)" y="-9" text-anchor="middle">S 11°18'36" E</text>
+      <text transform="translate(150 190) rotate(-5.2)" y="18" text-anchor="middle">S 84°48'20" W</text>
+      <text x="150" y="122" text-anchor="middle" style="font-size:14px;fill:#ffc94a">0.83 AC±</text>
+      <g transform="translate(298 252)">
         <path d="M0 -26 L7 0 L0 -6 L-7 0 Z" fill="#ffc94a"/>
         <text x="-4" y="-30" style="fill:#ffc94a;font-size:11px">N</text>
       </g>
@@ -154,91 +172,115 @@
   <section id="tools">
     <h2>Tools</h2>
     <p class="sub">The math you do every day, without hunting for the calculator app.</p>
-    <div class="grid">
-      <a class="card" href="deed-plotter.html">
-        <span class="tag live">Live</span>
-        <span class="icon">thence… ✓</span>
-        <h3>Deed Plotter</h3>
-        <p>Paste a deed description to plot and mapcheck it. If it doesn't close, it finds the typo.</p>
-      </a>
-      <a class="card" href="inverse.html">
-        <span class="tag live">Live</span>
-        <span class="icon">ΔN ΔE →</span>
-        <h3>Inverse</h3>
-        <p>Bearing, azimuth and distance between two coordinates.</p>
-      </a>
-      <a class="card" href="area.html">
-        <span class="tag live">Live</span>
-        <span class="icon">▱ sq ft / ac</span>
-        <h3>Area by Coordinates</h3>
-        <p>Paste a list of N/E points and get square feet and acres.</p>
-      </a>
-      <a class="card" href="traverse.html">
-        <span class="tag live">Live</span>
-        <span class="icon">⌖ 1:20,000</span>
-        <h3>Traverse Adjustment</h3>
-        <p>Error of closure, precision and a Compass rule adjustment from bearings and distances.</p>
-      </a>
-      <a class="card" href="intersect.html">
-        <span class="tag live">Live</span>
-        <span class="icon">✕ BB DD BD</span>
-        <h3>Intersections</h3>
-        <p>Bearing-bearing, distance-distance and bearing-distance, with both answers where there are two.</p>
-      </a>
-      <a class="card" href="angle.html">
-        <span class="tag live">Live</span>
-        <span class="icon">° ′ ″ ±</span>
-        <h3>Angles</h3>
-        <p>Convert DMS, decimal degrees, DD.MMSS and bearings, or add and subtract angles with the carries done for you.</p>
-      </a>
-      <a class="card" href="bearing-angle.html">
-        <span class="tag live">Live</span>
-        <span class="icon">∠ int / ext</span>
-        <h3>Angle Between Bearings</h3>
-        <p>Interior and exterior angle between two bearings, plus angle right, left and deflection.</p>
-      </a>
-      <a class="card" href="triangle.html">
-        <span class="tag live">Live</span>
-        <span class="icon">△ a b c</span>
-        <h3>Triangle Solver</h3>
-        <p>Any three sides and angles gives the rest of the triangle, including both answers for SSA.</p>
-      </a>
-      <a class="card" href="curve.html">
-        <span class="tag live">Live</span>
-        <span class="icon">R Δ L T</span>
-        <h3>Circular Curve Solver</h3>
-        <p>Any two of radius, delta, length, tangent or chord gives the rest, plus stations and bearings.</p>
-      </a>
-      <a class="card" href="spiral.html">
-        <span class="tag live">Live</span>
-        <span class="icon">TS SC CS ST</span>
-        <h3>Spiral Curve</h3>
-        <p>Spiral-curve-spiral elements, stations and bearings, with equal or unequal spirals.</p>
-      </a>
-      <a class="card" href="vcurve.html">
-        <span class="tag live">Live</span>
-        <span class="icon">BVC PVI EVC</span>
-        <h3>Vertical Curve</h3>
-        <p>BVC, EVC, K value, high or low point, and curve elevations at every station.</p>
-      </a>
-      <a class="card" href="levels.html">
-        <span class="tag live">Live</span>
-        <span class="icon">BS HI FS</span>
-        <h3>Level Loop</h3>
-        <p>Reduce level notes by the HI method, with the misclosure and adjusted elevations.</p>
-      </a>
-      <a class="card" href="coords.html">
-        <span class="tag live">Live</span>
-        <span class="icon">N E ⇄ φ λ</span>
-        <h3>State Plane &amp; UTM</h3>
-        <p>Grid to latitude and longitude and back for every NAD83 zone, with scale factor, convergence and a grid-to-ground combined factor.</p>
-      </a>
-      <a class="card" href="compass.html">
-        <span class="tag live">Live</span>
-        <span class="icon">★ GN MN</span>
-        <h3>Three Norths</h3>
-        <p>True, grid and magnetic north where you stand, with declination, convergence and a live phone compass.</p>
-      </a>
+    <div class="jump" role="group" aria-label="Jump to a tool category">
+      <a href="#tools-boundary">Boundary &amp; deeds</a>
+      <a href="#tools-angles">Angles &amp; traverse</a>
+      <a href="#tools-curves">Curves &amp; leveling</a>
+      <a href="#tools-coordinates">Coordinates &amp; north</a>
+    </div>
+    <div class="toolgroup" id="tools-boundary">
+      <h3>Boundary &amp; deeds</h3>
+      <div class="grid">
+        <a class="card" href="deed-plotter.html">
+          <span class="tag live">Live</span>
+          <span class="icon">thence… ✓</span>
+          <h4>Deed Plotter</h4>
+          <p>Paste a deed description to plot and mapcheck it. If it doesn't close, it finds the typo.</p>
+        </a>
+        <a class="card" href="inverse.html">
+          <span class="tag live">Live</span>
+          <span class="icon">ΔN ΔE →</span>
+          <h4>Inverse</h4>
+          <p>Bearing, azimuth and distance between two coordinates.</p>
+        </a>
+        <a class="card" href="area.html">
+          <span class="tag live">Live</span>
+          <span class="icon">▱ sq ft / ac</span>
+          <h4>Area by Coordinates</h4>
+          <p>Paste a list of N/E points and get square feet and acres.</p>
+        </a>
+        <a class="card" href="intersect.html">
+          <span class="tag live">Live</span>
+          <span class="icon">✕ BB DD BD</span>
+          <h4>Intersections</h4>
+          <p>Bearing-bearing, distance-distance and bearing-distance, with both answers where there are two.</p>
+        </a>
+      </div>
+    </div>
+    <div class="toolgroup" id="tools-angles">
+      <h3>Angles &amp; traverse</h3>
+      <div class="grid">
+        <a class="card" href="traverse.html">
+          <span class="tag live">Live</span>
+          <span class="icon">⌖ 1:20,000</span>
+          <h4>Traverse Adjustment</h4>
+          <p>Error of closure, precision and a Compass rule adjustment from bearings and distances.</p>
+        </a>
+        <a class="card" href="angle.html">
+          <span class="tag live">Live</span>
+          <span class="icon">° ′ ″ ±</span>
+          <h4>Angles</h4>
+          <p>Convert DMS, decimal degrees, DD.MMSS and bearings, or add and subtract angles with the carries done for you.</p>
+        </a>
+        <a class="card" href="bearing-angle.html">
+          <span class="tag live">Live</span>
+          <span class="icon">∠ int / ext</span>
+          <h4>Angle Between Bearings</h4>
+          <p>Interior and exterior angle between two bearings, plus angle right, left and deflection.</p>
+        </a>
+        <a class="card" href="triangle.html">
+          <span class="tag live">Live</span>
+          <span class="icon">△ a b c</span>
+          <h4>Triangle Solver</h4>
+          <p>Any three sides and angles gives the rest of the triangle, including both answers for SSA.</p>
+        </a>
+      </div>
+    </div>
+    <div class="toolgroup" id="tools-curves">
+      <h3>Curves &amp; leveling</h3>
+      <div class="grid">
+        <a class="card" href="curve.html">
+          <span class="tag live">Live</span>
+          <span class="icon">R Δ L T</span>
+          <h4>Circular Curve Solver</h4>
+          <p>Any two of radius, delta, length, tangent or chord gives the rest, plus stations and bearings.</p>
+        </a>
+        <a class="card" href="spiral.html">
+          <span class="tag live">Live</span>
+          <span class="icon">TS SC CS ST</span>
+          <h4>Spiral Curve</h4>
+          <p>Spiral-curve-spiral elements, stations and bearings, with equal or unequal spirals.</p>
+        </a>
+        <a class="card" href="vcurve.html">
+          <span class="tag live">Live</span>
+          <span class="icon">BVC PVI EVC</span>
+          <h4>Vertical Curve</h4>
+          <p>BVC, EVC, K value, high or low point, and curve elevations at every station.</p>
+        </a>
+        <a class="card" href="levels.html">
+          <span class="tag live">Live</span>
+          <span class="icon">BS HI FS</span>
+          <h4>Level Loop</h4>
+          <p>Reduce level notes by the HI method, with the misclosure and adjusted elevations.</p>
+        </a>
+      </div>
+    </div>
+    <div class="toolgroup" id="tools-coordinates">
+      <h3>Coordinates &amp; north</h3>
+      <div class="grid">
+        <a class="card" href="coords.html">
+          <span class="tag live">Live</span>
+          <span class="icon">N E ⇄ φ λ</span>
+          <h4>State Plane &amp; UTM</h4>
+          <p>Grid to latitude and longitude and back for every NAD83 zone, with scale factor, convergence and a grid-to-ground combined factor.</p>
+        </a>
+        <a class="card" href="compass.html">
+          <span class="tag live">Live</span>
+          <span class="icon">★ GN MN</span>
+          <h4>Three Norths</h4>
+          <p>True, grid and magnetic north where you stand, with declination, convergence and a live phone compass.</p>
+        </a>
+      </div>
     </div>
   </section>
 
@@ -287,28 +329,6 @@
     </div>
   </section>
 
-  <section id="community">
-    <h2>Community &amp; Resources</h2>
-    <p class="sub">Places where surveyors talk shop, and the official sources worth bookmarking.</p>
-    <div class="notegroup">
-      <h3>Forums &amp; societies</h3>
-      <ul class="notes">
-        <li><a href="https://www.reddit.com/r/Surveying/" target="_blank" rel="noopener"><strong>r/Surveying on Reddit →</strong>Questions, field stories and job talk from land surveyors everywhere.</a></li>
-        <li><a href="https://rpls.com/forums/" target="_blank" rel="noopener"><strong>RPLS.com forums →</strong>A long-running message board for land surveyors, with years of searchable threads.</a></li>
-        <li><a href="https://www.nsps.us.com/" target="_blank" rel="noopener"><strong>National Society of Professional Surveyors →</strong>The national society in the U.S. Your state society is the place to ask about local rules and continuing education.</a></li>
-      </ul>
-    </div>
-    <div class="notegroup">
-      <h3>Official data &amp; tools</h3>
-      <ul class="notes">
-        <li><a href="https://geodesy.noaa.gov/datasheets/" target="_blank" rel="noopener"><strong>NGS survey marks &amp; datasheets →</strong>Find published control near your job, with coordinates, elevations and descriptions.</a></li>
-        <li><a href="https://geodesy.noaa.gov/OPUS/" target="_blank" rel="noopener"><strong>NGS OPUS →</strong>Upload static GNSS data and get back a position tied to the National Spatial Reference System.</a></li>
-        <li><a href="https://geodesy.noaa.gov/NCAT/" target="_blank" rel="noopener"><strong>NGS NCAT →</strong>The official coordinate conversion and datum transformation tool. A good check on any converter, including ours.</a></li>
-        <li><a href="https://www.blm.gov/services/land-records/glo" target="_blank" rel="noopener"><strong>BLM General Land Office records →</strong>Original survey plats, field notes and land patents for the public land states.</a></li>
-      </ul>
-    </div>
-  </section>
-
   <section id="projects">
     <h2>Projects</h2>
     <p class="sub">Bigger tools built on the side. Free and open source on GitHub.</p>
@@ -332,6 +352,30 @@
         <a class="btn solid" href="https://github.com/jollytiki/MapCheck/releases/latest/download/MapCheck-linux.deb">Linux</a>
         <a class="btn ghost" href="https://github.com/jollytiki/MapCheck">View on GitHub →</a>
       </div>
+    </div>
+  </section>
+
+  <section id="community">
+    <h2>Community &amp; Resources</h2>
+    <p class="sub">Places where surveyors talk shop, and the official sources worth bookmarking.</p>
+    <div class="twocol">
+    <div class="notegroup">
+      <h3>Forums &amp; societies</h3>
+      <ul class="notes">
+        <li><a href="https://www.reddit.com/r/Surveying/" target="_blank" rel="noopener"><strong>r/Surveying on Reddit →</strong>Questions, field stories and job talk from land surveyors everywhere.</a></li>
+        <li><a href="https://rpls.com/forums/" target="_blank" rel="noopener"><strong>RPLS.com forums →</strong>A long-running message board for land surveyors, with years of searchable threads.</a></li>
+        <li><a href="https://www.nsps.us.com/" target="_blank" rel="noopener"><strong>National Society of Professional Surveyors →</strong>The national society in the U.S. Your state society is the place to ask about local rules and continuing education.</a></li>
+      </ul>
+    </div>
+    <div class="notegroup">
+      <h3>Official data &amp; tools</h3>
+      <ul class="notes">
+        <li><a href="https://geodesy.noaa.gov/datasheets/" target="_blank" rel="noopener"><strong>NGS survey marks &amp; datasheets →</strong>Find published control near your job, with coordinates, elevations and descriptions.</a></li>
+        <li><a href="https://geodesy.noaa.gov/OPUS/" target="_blank" rel="noopener"><strong>NGS OPUS →</strong>Upload static GNSS data and get back a position tied to the National Spatial Reference System.</a></li>
+        <li><a href="https://geodesy.noaa.gov/NCAT/" target="_blank" rel="noopener"><strong>NGS NCAT →</strong>The official coordinate conversion and datum transformation tool. A good check on any converter, including ours.</a></li>
+        <li><a href="https://www.blm.gov/services/land-records/glo" target="_blank" rel="noopener"><strong>BLM General Land Office records →</strong>Original survey plats, field notes and land patents for the public land states.</a></li>
+      </ul>
+    </div>
     </div>
   </section>
 </div>
