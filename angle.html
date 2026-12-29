@@ -74,6 +74,7 @@
   .how p { margin-bottom: .6rem; }
   .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
   footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  footer a { color: var(--sand); }
   @media (max-width: 680px) { .results, .opts { grid-template-columns: 1fr; } }
   .rows { display: grid; gap: .5rem; margin-bottom: .9rem; }
   .row { display: grid; grid-template-columns: 3.2rem 1fr 12rem 2.4rem; gap: .5rem; align-items: center; }
@@ -233,7 +234,8 @@
     <p>Rounding happens once, on the final answer, so adding many lines doesn't build up error. For bearings, turn them into azimuths first on the <b>Convert</b> tab.</p>
   </div>
 
-  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.<br>Found an error or have a suggestion? <span id="contact-email">Turn on JavaScript to see the email address.</span></footer>
+<script src="js/contact.js"></script>
 </div>
 
 <script>

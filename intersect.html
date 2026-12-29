@@ -70,6 +70,7 @@
   .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
   .how a { color: var(--flame); }
   footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  footer a { color: var(--sand); }
   .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .tabs button[aria-pressed="true"] { background: var(--flame); color: var(--deep); border-color: var(--flame); }
   .fields.pts { grid-template-columns: 1fr 1fr 1.4fr; }
@@ -142,7 +143,8 @@
     <p>Bearings can be written <code>N 45-30-15 E</code> or <code>N45°30'15"E</code>. A plain number is an azimuth from north. Coordinates can be in feet or meters, as long as every value uses the same unit.</p>
   </div>
 
-  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.<br>Found an error or have a suggestion? <span id="contact-email">Turn on JavaScript to see the email address.</span></footer>
+<script src="js/contact.js"></script>
 </div>
 
 <script>

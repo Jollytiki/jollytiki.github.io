@@ -70,6 +70,7 @@
   .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
   .how a { color: var(--flame); }
   footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  footer a { color: var(--sand); }
   .fields.two { grid-template-columns: 1fr 1fr; }
   .examples { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.3rem 0 1rem; }
   .examples button { padding: .2rem .65rem; font-family: "JetBrains Mono", monospace; font-size: .8rem; font-weight: 500; color: var(--muted); }
@@ -150,7 +151,8 @@
     <p><b>Angle right</b> is turned clockwise from line 1 to line 2, the way most total stations turn angles. <b>Angle left</b> is turned counterclockwise. Bearings can be written <code>N 45-30-15 W</code>, <code>N45°30'15"W</code> or <code>N45.3015W</code>. A plain number is an azimuth from north.</p>
   </div>
 
-  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.<br>Found an error or have a suggestion? <span id="contact-email">Turn on JavaScript to see the email address.</span></footer>
+<script src="js/contact.js"></script>
 </div>
 
 <script>

@@ -70,6 +70,7 @@
   .how code { font-family: "JetBrains Mono", monospace; color: var(--sand); background: var(--deep); padding: .05rem .35rem; border-radius: 4px; }
   .how a { color: var(--flame); }
   footer { margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
+  footer a { color: var(--sand); }
   .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .tabs button[aria-pressed="true"] { background: var(--flame); color: var(--deep); border-color: var(--flame); }
   .fields.sys { grid-template-columns: 1.6fr 1fr; }
@@ -198,7 +199,8 @@
     <p><b>Bulk files</b> are read one point per line, in the column order you pick (P = point, N = northing, E = easting, Z = elevation, D = description). Elevation and description are optional, and the description can contain spaces or quoted commas. DMS latitudes and longitudes need a comma- or tab-separated file, because spaces would split them. The download is a CSV with grid, decimal and DMS coordinates, scale factor and convergence for every point, and a Note column flags any point that falls outside the zone. The file never leaves your computer. For a worked example and fixes for skipped lines, see <a href="notes/point-files.html">Working with point files</a>.</p>
   </div>
 
-  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.</footer>
+  <footer>© <span id="yr"></span> jollytiki.com · Provided as-is. Check your work before it goes on a plat.<br>Found an error or have a suggestion? <span id="contact-email">Turn on JavaScript to see the email address.</span></footer>
+<script src="js/contact.js"></script>
 </div>
 
 <script>

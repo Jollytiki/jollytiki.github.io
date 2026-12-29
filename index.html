@@ -111,6 +111,7 @@
   .notegroup h3, .toolgroup > h3 { font-family: "JetBrains Mono", monospace; font-size: .8rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--torch); margin-bottom: .6rem; }
 
   footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2rem; color: var(--muted); font-size: .85rem; text-align: center; }
+  footer a { color: var(--sand); }
 
   @media (max-width: 760px) {
     .hero { grid-template-columns: 1fr; padding-top: 2rem; }
@@ -381,8 +382,9 @@
 </div>
 
 <footer>
-  <div class="wrap">© <span id="yr"></span> jollytiki.com · Tools are provided as-is. Always check your work before it goes on a plat.</div>
+  <div class="wrap">© <span id="yr"></span> jollytiki.com · Tools are provided as-is. Always check your work before it goes on a plat.<br>Found an error or have a suggestion? <span id="contact-email">Turn on JavaScript to see the email address.</span></div>
 </footer>
+<script src="js/contact.js"></script>
 
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
